@@ -1,0 +1,2871 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aquário</title>
+<meta name="description" content="Toque para abrir.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aquário">
+<meta property="og:description" content="Toque para abrir.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#02040a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500&amp;display=swap">
+<style>
+:root{--night:#02040a;--ink:#fff1f4;--mist:#e3bccb;--shade:rgba(2,4,10,.85);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:500 16px/1.4 "EB Garamond",Palatino,Georgia,serif;overflow:hidden;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity 1.8s ease .6s;
+  padding:calc(22px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.live .ui{opacity:1}
+h1{margin:0;font-size:clamp(32px,6.4vmin,52px);font-weight:500;font-style:italic;line-height:1.05;min-height:1.05em;text-align:center;text-shadow:0 0 26px rgba(255,120,165,.5),0 1px 4px var(--shade);transition:opacity .7s}
+.foot{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px}
+#cap{margin:0;text-align:center;font-size:17px;color:var(--mist);text-shadow:0 0 4px var(--shade),0 0 12px var(--shade);transition:opacity .7s}
+.swap h1,.moving #cap{opacity:0}
+#snd{appearance:none;-webkit-appearance:none;grid-column:3;grid-row:1;width:44px;height:44px;padding:0;border:1px solid rgba(227,188,203,.4);border-radius:50%;background:rgba(6,12,24,.35);color:var(--mist);pointer-events:auto;cursor:pointer}
+#snd svg{width:20px;height:20px;display:block;margin:auto;fill:currentColor}
+#snd .w{opacity:0}#snd[aria-pressed=true]{color:var(--ink);border-color:#ff8fb3}#snd[aria-pressed=true] .w{opacity:1}#snd[aria-pressed=true] .x{opacity:0}
+#cap{grid-column:2;grid-row:1}
+#greet{position:fixed;left:0;right:0;top:calc(13vh + env(safe-area-inset-top,0px));margin:0;padding:0 20px;text-align:center;pointer-events:none;font-size:clamp(40px,10.5vmin,72px);font-style:italic;line-height:1.08;text-wrap:balance;
+  text-shadow:0 0 30px rgba(255,170,120,.55),0 1px 5px var(--shade);opacity:0;visibility:hidden}
+.live [data-phase=laco] #greet{opacity:1;visibility:visible;transition:opacity 2.2s ease 1.8s}
+.live [data-phase=laco].untied #greet{opacity:0;filter:blur(6px);transform:translateY(-14px);transition:opacity 1.6s,filter 1.6s,transform 1.6s}
+.untied[data-phase=laco] #cap{opacity:0}
+.marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.mark{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;font-style:italic;color:#d8e6ff;text-shadow:0 0 4px var(--night),0 0 10px var(--night);opacity:0}
+:focus-visible{outline:1.5px solid #ff8fb3;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fail{display:none}
+.nogl #gl,.nogl .ui{display:none}
+.nogl .fail{display:grid;place-items:center;height:100%;padding:24px;text-align:center;font-size:18px;color:var(--mist)}
+@media(prefers-reduced-motion:reduce){.ui,h1,#cap{transition-duration:.01s}}
+</style></head><body>
+<canvas id="gl" tabindex="0" role="img" aria-label="Um presente com um laço. Toque ou aperte Enter para desfazê-lo. Dentro há um lírio Stargazer feito de poeira estelar sobre um mar noturno. Toque duas vezes na flor, ou aperte Enter, para que ela se desmanche e vire a constelação de Aquário. Arraste para girar."></canvas>
+<div id="marks" class="marks" aria-hidden="true"></div>
+<p id="greet">Feliz Natal, Nicoly</p>
+<main class="ui">
+  <h1 id="title"></h1>
+  <div class="foot">
+    <p id="cap">Toque no laço</p>
+    <button id="snd" type="button" aria-pressed="false" aria-label="Ligar o som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 9.6h3l4.2-3.4v11.6l-4.2-3.4h-3z"/><path class="w" d="M15 9.3a3.9 3.9 0 0 1 0 5.4M17.3 7a7.1 7.1 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="x" d="M15.5 9.6l4.8 4.8M20.3 9.6l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+  </div>
+  <p id="live" class="sr" aria-live="polite"></p>
+</main>
+<p class="fail">Este aparelho não conseguiu abrir o WebGL2, então o lírio não pode ser desenhado. Tente em um navegador mais recente.</p>
+<script>
+(() => {
+'use strict';
+try {
+// ───────────────────────── 基础：上下文与工具 ─────────────────────────
+const TEST = window.__KUN_TEST || null;            // 仅供离线渲染测试帧：冻结时钟或固定步长
+const FROZEN = !!(TEST && !TEST.live);
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const coarse = matchMedia('(pointer: coarse)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2;
+const mobile = coarse && Math.min(screen.width, screen.height) < 900;
+const NW = mobile ? 24 : 30, NSW = 3;          // 海浪的分量数；前三道是远方传来的长涌
+const WIND = 52 * Math.PI / 180;               // 风向（浪前行的方向）
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const smoother = x => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+
+const gl = canvas.getContext('webgl2', {
+  antialias: false, alpha: false, depth: false, stencil: false,
+  powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST
+});
+if (!gl) throw new Error('no-webgl2');
+
+const extF = gl.getExtension('EXT_color_buffer_float');
+const extH = gl.getExtension('EXT_color_buffer_half_float');
+gl.getExtension('OES_texture_float_linear');
+
+function mkTex(w, h, ifmt, fmt, type, filter, wrapS, wrapT) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter === gl.NEAREST ? gl.NEAREST : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
+  return t;
+}
+function mkFbo(t) {
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return f;
+}
+// 能否渲染到半浮点纹理（HDR）。不能时退回八位缓冲，以平方根编码存放，免得暗部断层
+let HDR = false;
+if (extF || extH) {
+  const t = mkTex(4, 4, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);
+  const f = mkFbo(t);
+  HDR = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(f); gl.deleteTexture(t);
+}
+if (TEST && TEST.ldr) HDR = false;
+const FMT = HDR ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+const MAXPT = Math.min(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64, 160);
+
+function mkRT(w, h, filter, wrapS, wrapT, depth) {
+  const tex = mkTex(w, h, FMT[0], FMT[1], FMT[2], filter || gl.LINEAR, wrapS || gl.CLAMP_TO_EDGE, wrapT || gl.CLAMP_TO_EDGE);
+  const fbo = mkFbo(tex);
+  let rb = null;
+  if (depth) {
+    // 深度：只有画「实体」（不透光的山石）的几卷用得上
+    rb = mkTex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE);      // 存成贴图：抹平实体边缘的锯齿时要看深度
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, rb, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, null, 0);
+      gl.deleteTexture(rb); rb = null;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  return { tex, fbo, w, h, rb };
+}
+function freeRT(rt) { if (rt) { gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.tex); if (rt.rb) gl.deleteTexture(rt.rb); } }
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(s);
+    console.error('[shader]', log, '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n'));
+    throw new Error('shader: ' + log);
+  }
+  return s;
+}
+function mkProg(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name);
+  }
+  return { p, u };
+}
+const emptyVAO = gl.createVertexArray();
+function bindTex(unit, tex, loc) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(loc, unit);
+}
+
+// ───────────────────────── 着色器公共片段 ─────────────────────────
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+// 底数为负的 pow 在 GLSL 里没有定义：有的显卡照常算，有的给出 NaN。而一粒 NaN 写进浮点缓冲，经泛光一扩散，整幅画面就黑了。
+// 所以平方一律直接相乘（sqr），其余的 pow 先把底数截到零以上（ppow）；凡写进缓冲的颜色都过一遍 FIN：
+// NaN 归零，无穷大封顶（乘除的都是二的整数次幂，正常的数值一位也不变）
+float sqr(float x){ return x*x; }
+float ppow(float x, float y){ return pow(max(x, 0.0), y); }
+#define FIN(c) (clamp((c)*0.00390625, 0.0, 1.0)*256.0)
+${HDR ? '#define ENCODE(c) FIN(c)\n#define DECODE(c) (c)\n#define PENC(c) FIN(c)' : '#define ENCODE(c) sqrt(FIN((c)*0.25))\n#define DECODE(c) ((c)*(c)*4.0)\n#define PENC(c) sqrt(FIN((c)*0.07))'}
+`;
+const G_HASH = `
+uint uhash(uint x){ x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+vec3 h3(uint n){ uint a = uhash(n); uint b = uhash(a ^ 0x9e3779b9u); uint c = uhash(b ^ 0x85ebca6bu);
+  return vec3(float(a >> 8), float(b >> 8), float(c >> 8)) * (1.0/16777216.0); }
+`;
+const G_SKYUV = `
+vec2 skyUV(vec3 d){ return vec2(atan(d.z, d.x)*0.15915494309 + 0.5, sqrt(clamp(d.y, 0.0, 1.0))); }
+`;
+const VS_FULL = HEAD + `
+out vec2 vUv;
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p*2.0 - 1.0, 0.0, 1.0);
+}`;
+
+// ── 噪声贴图：R 高度（三倍频）、GB 其梯度、A 五倍频分形噪声，四方连续
+const FS_NOISE = HEAD + `
+in vec2 vUv; out vec4 o;
+uint hh(uvec2 x, uint seed){
+  uint h = x.x*0x9E3779B1u ^ (x.y*0x85EBCA77u + seed*0xC2B2AE3Du + 0x27D4EB2Fu);
+  h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15; return h;
+}
+vec2 grd(ivec2 c, int per, uint seed){
+  ivec2 w = (c + per*1024) % per;
+  float a = float(hh(uvec2(w), seed) >> 8)*(6.28318530718/16777216.0);
+  return vec2(cos(a), sin(a));
+}
+float pn(vec2 p, int per, uint seed){
+  vec2 fl = floor(p); ivec2 i = ivec2(fl); vec2 f = p - fl;
+  vec2 u = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+  float a = dot(grd(i, per, seed), f);
+  float b = dot(grd(i + ivec2(1,0), per, seed), f - vec2(1.0,0.0));
+  float c = dot(grd(i + ivec2(0,1), per, seed), f - vec2(0.0,1.0));
+  float d = dot(grd(i + ivec2(1,1), per, seed), f - vec2(1.0,1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float fbmH(vec2 uv){ return pn(uv*8.0, 8, 1u)*0.55 + pn(uv*16.0, 16, 2u)*0.28 + pn(uv*32.0, 32, 3u)*0.17; }
+float fbmA(vec2 uv){
+  float s = 0.0, a = 0.5; int per = 6;
+  for (int k = 0; k < 5; k++){ s += a*pn(uv*float(per), per, 11u + uint(k)); a *= 0.5; per *= 2; }
+  return s;
+}
+void main(){
+  float e = 0.5/512.0;
+  float h = fbmH(vUv);
+  float dx = (fbmH(vUv + vec2(e, 0.0)) - fbmH(vUv - vec2(e, 0.0)))/(2.0*e);
+  float dy = (fbmH(vUv + vec2(0.0, e)) - fbmH(vUv - vec2(0.0, e)))/(2.0*e);
+  o = vec4(0.5 + h*0.9, 0.5 + dx/40.0, 0.5 + dy/40.0, 0.5 + fbmA(vUv)*0.85);
+}`;
+
+// ── 天穹贴图：夜空渐变、月晕、银河、极光、卷云、黎明；alpha 为云的遮蔽
+const FS_SKY = HEAD + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uNoise;
+uniform float uTime, uDawn, uAur, uMoonGain, uMW, uCloud, uCloudLow, uSkyRot, uSkyWarm;
+uniform vec3 uMoonDir, uSunDir, uTint, uPole, uMoonCol;
+uniform vec4 uBolt;           // 云里的电光：方向与强度
+
+vec3 rotP(vec3 v, float a){ float c = cos(a), s = sin(a); return v*c + cross(uPole, v)*s + uPole*(dot(uPole, v)*(1.0 - c)); }
+vec3 dirFromUV(vec2 uv){
+  float y = uv.y*uv.y;
+  float h = sqrt(max(1.0 - y*y, 0.0));
+  float a = (uv.x - 0.5)*6.28318530718;
+  return vec3(cos(a)*h, y, sin(a)*h);
+}
+// 极光：三道蜿蜒的光幕。沿视线分层取样，光幕侧对视线处自然更亮
+vec3 aurora(vec3 d){
+  float fadeH = smoothstep(0.085, 0.24, d.y);
+  if (fadeH <= 0.0 || d.z > 0.12) return vec3(0.0);
+  vec2 dq = d.xz/d.y;
+  float stq = length(dq)/22.0;
+  float t = uTime;
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 22; i++){
+    float fi = (float(i) + 0.5)/22.0;
+    vec2 q = dq*(1.0 + fi);
+    float z1 = -2.5 + 0.50*sin(q.x*0.55 + t*0.021) + 0.20*sin(q.x*1.70 - t*0.033 + 1.3);
+    float z2 = -4.8 + 0.85*sin(q.x*0.33 - t*0.017 + 2.1) + 0.32*sin(q.x*1.10 + t*0.027);
+    float z3 = -8.0 + 1.30*sin(q.x*0.21 + t*0.012 + 4.0) + 0.45*sin(q.x*0.80 - t*0.020 + 0.6);
+    float w = 0.06 + 0.55*stq;
+    float b1 = exp(-sqr((q.y - z1)/w));
+    float b2 = exp(-sqr((q.y - z2)/(w*1.3)))*0.75;
+    float b3 = exp(-sqr((q.y - z3)/(w*1.8)))*0.50;
+    float g1 = 0.5 + 0.5*sin(q.x*1.3 + t*0.05), g2 = 0.5 + 0.5*sin(q.x*0.9 - t*0.04 + 1.7), g3 = 0.5 + 0.5*sin(q.x*0.6 + t*0.03 + 3.1);
+    float r1 = (0.40 + 0.95*g1*sqr(0.5 + 0.5*sin(q.x*41.0 + 4.0*sin(q.x*2.9 + t*0.11) + 2.0*sin(q.x*7.7))))*(0.35 + 0.65*g1);
+    float r2 = (0.40 + 0.95*g2*sqr(0.5 + 0.5*sin(q.x*29.0 + 4.0*sin(q.x*2.1 - t*0.09) + 2.0*sin(q.x*5.3) + 1.0)))*(0.35 + 0.65*g2);
+    float r3 = (0.40 + 0.95*g3*sqr(0.5 + 0.5*sin(q.x*21.0 + 4.0*sin(q.x*1.6 + t*0.07) + 2.0*sin(q.x*4.1) + 2.0)))*(0.35 + 0.65*g3);
+    float vert = smoothstep(0.0, 0.05, fi)*(exp(-fi*2.9) + 0.9*exp(-fi*22.0));
+    vec3 c = mix(vec3(0.08, 0.95, 0.72), vec3(0.55, 0.28, 1.00), smoothstep(0.04, 0.70, fi));
+    acc += c*(vert*(b1*r1 + b2*r2 + b3*r3)*(0.06/w))*(1.0 - smoothstep(7.0, 17.0, length(q)));
+  }
+  return acc*stq*fadeH*2.3;
+}
+void main(){
+  vec3 d = dirFromUV(vUv);
+  float e = d.y;
+  vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
+  float dw = uDawn;
+  float hz = ppow(1.0 - e, 6.0);
+  float md = max(dot(d, uMoonDir), 0.0);
+  vec2 sh = normalize(uSunDir.xz);
+  float tw = clamp(dot(dh, sh)*0.5 + 0.5, 0.0, 1.0), aw = 1.0 - tw;
+  float el = asin(clamp(e, 0.0, 1.0))*57.29578;
+
+  // 夜色
+  vec3 col = mix(vec3(0.0030, 0.0068, 0.0200), vec3(0.0165, 0.0390, 0.0700), hz);
+  col += vec3(0.010, 0.022, 0.034)*ppow(1.0 - e, 28.0);
+  // 天光渐起
+  vec3 zenD = mix(vec3(0.016, 0.027, 0.088), vec3(0.060, 0.012, 0.006), uSkyWarm), horD = mix(vec3(0.080, 0.072, 0.150), vec3(0.420, 0.120, 0.030), uSkyWarm);
+  col = mix(col, mix(zenD, horD, ppow(1.0 - e, 3.0)), dw*0.92);
+
+  // 银河：横跨天顶偏南，背对月亮时可见
+  {
+    const vec3 mn = vec3(0.0, 0.5, -0.8660254), t1 = vec3(1.0, 0.0, 0.0), t2 = vec3(0.0, 0.8660254, 0.5);
+    vec3 dg = uSkyRot == 0.0 ? d : rotP(d, -uSkyRot);       // 星空旋转时银河随之而转
+    float lat = dot(dg, mn);
+    float phi = atan(dot(dg, t2), dot(dg, t1));
+    vec2 q = vec2(phi*0.55, lat*1.5);
+    float n1 = texture(uNoise, q*0.42 + 0.13).a;
+    float n2 = texture(uNoise, q*1.15 + 0.71).a;
+    float lane = mix(0.50, 1.0, smoothstep(0.34, 0.66, n2 + abs(lat)*1.6));
+    float I = exp(-lat*lat*15.0)*(0.45 + 0.9*smoothstep(0.30, 0.75, n1))*lane;
+    float core = ppow(max(dot(dg, t1), 0.0), 3.0);
+    col += (vec3(0.020, 0.026, 0.044) + vec3(0.034, 0.024, 0.014)*core)*I*smoothstep(0.02, 0.25, e)*(1.0 - 0.92*dw)*uMW;
+  }
+
+  // 月晕
+  vec3 mcol = mix(vec3(0.60, 0.77, 1.00), vec3(1.00, 0.80, 0.76), dw*0.8)*uMoonCol;
+  float mg = mix(1.0, 0.42, dw)*uMoonGain;
+  col += mcol*mg*(0.030*ppow(md, 5.0) + 0.080*ppow(md, 55.0) + 0.09*ppow(md, 260.0));
+  float ma = acos(clamp(dot(d, uMoonDir), -1.0, 1.0));
+  col += mcol*mg*0.011*exp(-sqr((ma - 0.40)/0.020));
+  col += mcol*mg*0.16*exp(-max(ma - 0.1222, 0.0)/0.030)*smoothstep(0.100, 0.1222, ma);   // 贴着月轮的一圈清辉
+
+  // 极光：北冥之上
+  {
+    float am = 1.0 - 0.72*smoothstep(0.90, 0.992, dot(d, uMoonDir));
+    if (uAur > 0.0 && dw < 0.98) col += aurora(d)*uAur*am*(1.0 - dw)*(1.0 - dw);
+  }
+
+  // 黎明
+  {
+    vec3 glow = vec3(1.00, 0.42, 0.11)*exp(-e*17.0)*ppow(tw, 4.0)*0.62
+              + vec3(0.95, 0.27, 0.20)*exp(-e*5.5)*ppow(tw, 2.5)*0.27
+              + vec3(0.35, 0.20, 0.50)*exp(-e*2.2)*(0.4 + 0.6*tw)*0.09;
+    float sd = max(dot(d, uSunDir), 0.0);
+    glow += vec3(1.00, 0.62, 0.30)*ppow(sd, 160.0)*0.50 + vec3(1.00, 0.80, 0.52)*ppow(sd, 1500.0)*2.0;
+    glow += vec3(0.80, 0.38, 0.50)*exp(-sqr((el - 9.5)/5.5))*ppow(aw, 1.4)*0.13;   // 维纳斯带
+    col *= 1.0 - 0.45*dw*ppow(aw, 1.4)*exp(-sqr(el/4.5));                           // 地影
+    col += glow*uTint*dw*dw;
+  }
+
+  // 卷云
+  float ca = 0.0;
+  {
+    vec2 cp = d.xz/(e + 0.10);
+    vec2 w = vec2(uTime*0.0011, uTime*0.0004);
+    float n1 = texture(uNoise, cp*vec2(0.022, 0.075) + w).a;
+    float n2 = texture(uNoise, cp*vec2(0.060, 0.190) + w*1.9 + vec2(n1*0.2, 0.0)).a;
+    float n3 = texture(uNoise, cp*vec2(0.011, 0.030) - w*0.5).r;
+    float cov = n1*0.62 + n2*0.38 + (n3 - 0.5)*0.5 + uCloud + uCloudLow*exp(-e*7.0);
+    ca = smoothstep(0.55, 0.82, cov);
+    ca *= smoothstep(0.015, 0.14, e)*(1.0 - 0.5*smoothstep(0.5, 1.0, e));
+    float mph = ppow(md, 10.0);
+    vec3 night = vec3(0.020, 0.032, 0.052) + mcol*mg*(0.09*mph + 0.035);
+    vec3 warm = vec3(1.00, 0.42, 0.20)*ppow(tw, 3.0)*exp(-e*3.0)*0.85 + vec3(0.95, 0.36, 0.45)*0.10*exp(-e*1.5) + vec3(0.045, 0.045, 0.10);
+    vec3 cc = mix(night, warm*uTint, dw);
+    cc += vec3(0.50, 0.62, 1.00)*(uBolt.w*ppow(max(dot(d, uBolt.xyz), 0.0), 5.0));
+    cc *= mix(1.25, 0.70, smoothstep(0.55, 0.95, cov));
+    col = mix(col, cc, ca*0.9);
+    col += vec3(0.060, 0.080, 0.150)*(uBolt.w*ppow(max(dot(d, uBolt.xyz), 0.0), 3.0)*exp(-e*2.5));
+  }
+  o = vec4(ENCODE(col), clamp(ca, 0.0, 1.0));
+}`;
+
+// ── 主背景：天空取样、月轮、日轮；海面
+// 海面是一张平面，起伏全在法线里：三道长涌加一组风浪，逐道解析求导。每道浪的剖面是 exp(sin x − 1)（峰尖谷平），
+// 并把后面的短浪沿前面长浪的水平位移搬动（水质点的圆周运动），于是短浪会挤在长浪的波峰上。
+// 小于一个像素的浪不画出来，而是计入「粗糙度」：倒影被拉长，月光碎成闪烁的光点。
+const FS_BG = HEAD + G_HASH + G_SKYUV + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSky, uNoise, uRefl, uFacet;
+uniform mat3 uCamRot;
+uniform vec3 uCamPos, uMoonDir, uSunDir, uGlowPos, uGlowCol, uMoonLit, uMoonCol;
+uniform vec2 uTan, uBlurV, uGust;
+uniform vec2 uCellOff[14];    // 各级小格的世界偏移（以格计，对 256 取模）
+uniform float uTime, uDawn, uPix, uVfov, uSea, uMirrorGain, uReflH, uMoonGain, uGlintK;
+uniform vec4 uShoal; uniform vec3 uShoalCol;                         // 一片浅水：圆心、半径、几分；水色
+uniform vec4 uRip[8];
+uniform float uRipL[8];
+uniform vec4 uHole;           // 涡眼：位置 xz、半径、深浅（为零则无）
+uniform vec4 uWv[${NW}];      // 方向 xz、波数、陡度
+uniform vec2 uWq[${NW}];      // 相位；自此往后各道浪的陡度方差之和
+const float MOON_R = 0.1222;
+const int NSW = ${NSW};
+const vec2 WDIR = vec2(${Math.cos(WIND).toFixed(5)}, ${Math.sin(WIND).toFixed(5)});
+const float RMS2 = 0.1076;    // exp(sin x − 1)·cos x 的均方
+const float DRAG = 0.9;       // 水平搬动的强度
+const float MICRO2 = 0.0040;  // 厘米级毛细波的陡度方差：永远小于一个像素，只以粗糙度出现
+const float GR = 40.0;        // 涟漪所用的「重力」，决定波环散开的快慢
+
+vec3 moonTint(){ return mix(vec3(0.80, 0.90, 1.00), vec3(1.00, 0.87, 0.82), uDawn*0.85)*uMoonCol; }
+vec3 moonDisc(vec3 rd){
+  float c = dot(rd, uMoonDir);
+  if (c < 0.97) return vec3(0.0);
+  vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonDir));
+  vec3 my = cross(uMoonDir, mx);
+  vec2 q = vec2(dot(rd, mx), dot(rd, my))/sin(MOON_R);
+  float r = length(q);
+  float soft = max(2.0*uPix/sin(MOON_R), 0.004);
+  float edge = 1.0 - smoothstep(1.0 - soft, 1.0 + soft*0.3, r);
+  if (edge <= 0.0) return vec3(0.0);
+  float z = sqrt(max(1.0 - r*r, 0.0));
+  vec2 sq = q/(1.0 + z*0.6);
+  float m1 = textureLod(uNoise, sq*0.085 + vec2(0.31, 0.62), 0.0).a;
+  float m2 = textureLod(uNoise, sq*0.26 + vec2(0.11, 0.47), 0.0).a;
+  float m3 = textureLod(uNoise, sq*0.80, 1.0).a;
+  float maria = smoothstep(0.46, 0.62, m1*0.72 + m2*0.28);
+  float alb = 1.0 - 0.50*maria + (m3 - 0.5)*0.26 + (m2 - 0.5)*0.20 + 0.16*smoothstep(0.70, 0.80, m3)*(1.0 - maria);
+  float limb = 0.50 + 0.50*ppow(z, 0.5);
+  float lit = uMoonLit.z > 0.999 ? 1.0 : 0.035 + 0.965*smoothstep(-0.04, 0.14, dot(vec3(q, z), uMoonLit));   // 月相
+  return moonTint()*mix(0.82, 0.52, uDawn)*alb*limb*edge*lit;
+}
+vec3 sunDisc(vec3 rd){
+  float r = acos(clamp(dot(rd, uSunDir), -1.0, 1.0));
+  float edge = 1.0 - smoothstep(0.040 - uPix*2.0, 0.040 + uPix*2.0, r);
+  return vec3(1.0, 0.76, 0.48)*16.0*edge*smoothstep(0.7, 1.0, uDawn);
+}
+// 光源在起伏海面上的倒影：有多大比例的微小水面正好把它映进眼里。
+// 圆盘以高斯近似，再按看不见的波陡加宽：仰角方向宽 2σ，方位方向只有 2σ·tanD，所以远处是一条窄光路，越近越宽
+float lobe(vec3 r, vec3 L, float rho, float sg, float tanD){
+  vec3 lx = normalize(cross(vec3(0.0, 1.0, 0.0), L));
+  vec3 ly = cross(L, lx);
+  vec3 dv = r - L;
+  float a = dot(dv, lx), b = dot(dv, ly);
+  float tA = 2.0*sg*clamp(tanD, 0.05, 1.0), tE = 2.0*sg;
+  float wA2 = rho*rho + tA*tA, wE2 = rho*rho + tE*tE;
+  return exp(-0.5*(a*a/wA2 + b*b/wE2))*rho*rho*inversesqrt(wA2*wE2)*step(0.0, dot(r, L));
+}
+// 画不出来的细浪：一张随机倾角图铺在水面上（顺着波峰略长），按像素大小取相称的一级，隔一阵转成另一副样子。
+// 返回该处的随机波面倾角（x、z 各为标准正态）
+vec2 facet(vec2 xr, float lvl, float th){
+  vec2 q = xr/(exp2(lvl)*vec2(2.0, 1.0)) + uCellOff[int(lvl) + 8];
+  vec4 tx = textureLod(uFacet, q*(1.0/256.0), 0.0);
+  vec2 f = fract(q - 0.5);
+  float nrm = inversesqrt(((1.0 - f.x)*(1.0 - f.x) + f.x*f.x)*((1.0 - f.y)*(1.0 - f.y) + f.y*f.y));   // 插值会压低方差，补回来
+  return ((tx.xy - 0.502)*cos(th) + (tx.zw - 0.502)*sin(th))*(6.07*nrm);
+}
+// 反射方向为 r 的一小片水面把光源映进眼里的程度：一层宽而柔的光泽，加一层只认光源中心的碎光（rhoS 小，所以稀疏而明亮）
+float glint(vec3 r, float sR, vec3 L, float rho, float rhoS, float tanD){
+  float k = rho/rhoS;
+  return 0.36*lobe(r, L, rho, sR, tanD) + 0.64*k*k*lobe(r, L, rhoS, sR*0.4, tanD);
+}
+
+vec3 ocean(vec3 ro, vec3 rd){
+  float sinD = -rd.y;
+  float t = ro.y/sinD;
+  vec2 x = ro.xz + rd.xz*t;
+  float fpA = t*uPix, fpL = fpA/max(sinD, 0.012);      // 一个像素在水面上的横向、纵向跨度
+  float fpA2 = fpA*fpA, fpL2 = fpL*fpL;
+  vec2 f2 = normalize(rd.xz);
+
+  // 风带：一片片粗细不同的水面，顺风拉长，随风漂移
+  vec2 gq = vec2(dot(x, WDIR), dot(x, vec2(-WDIR.y, WDIR.x)))*vec2(1.0/700.0, 1.0/230.0) + uGust;
+  float gn = textureLod(uNoise, gq, 0.0).a*0.68 + textureLod(uNoise, gq*3.7 + 0.37, 0.0).a*0.32;
+  float gust = mix(0.55, 1.25, smoothstep(0.36, 0.64, gn));
+
+  // 海浪
+  vec2 p = x, g = vec2(0.0);
+  mat2 J = mat2(1.0);                                   // 被搬动后的位置对原位置的导数
+  float lost = MICRO2*gust*gust;
+  for (int i = 0; i < ${NW}; i++){
+    vec4 w = uWv[i];
+    float kk = w.z*0.159155;
+    float gm = i < NSW ? 1.0 : gust;
+    if (fpA*kk > 0.42){ lost += uWq[i].y*gm*gm; break; }   // 往后波长更短，都已小于一个像素
+    float cd = dot(w.xy, f2), mb = dot(w.xy, uBlurV);
+    float foot2 = (mix(fpA2, fpL2, cd*cd) + mb*mb)*kk*kk;  // 像素跨度（连同一帧内的移动）与波长之比
+    float fade = 1.0 - smoothstep(0.0196, 0.1764, foot2);
+    float A = w.w*gm;
+    lost += RMS2*A*A*(1.0 - fade*fade);
+    if (fade <= 0.0) continue;
+    float ph = w.z*dot(w.xy, p) + uWq[i].x;
+    float s = sin(ph), c = cos(ph), e = exp(s - 1.0), de = e*c;
+    vec2 v = w.xy*J;
+    A *= fade;
+    g += v*(A*de);
+    p -= w.xy*(DRAG*A/w.z*de);
+    J -= outerProduct(w.xy, v)*(DRAG*A*e*(c*c - s));
+  }
+
+  // 涟漪：一点扰动激起的色散波列。当地波数 k = G·t²/(4r²)：长波跑在前头，短波跟在后面，波环越散越多
+  float ripGlow = 0.0;
+  for (int i = 0; i < 8; i++){
+    vec4 R = uRip[i];
+    float age = uTime - R.z;
+    if (R.w <= 0.0 || age < 0.03 || age > 18.0) continue;
+    vec2 dv = x - R.xy;
+    float r = length(dv) + 0.02;
+    float str = min(R.w, 1.8);
+    ripGlow += str*exp(-r*r/(0.5 + uRipL[i]*uRipL[i]*0.06) - age*2.2)*1.6;      // 落点先亮一下
+    float kl = GR*age*age/(4.0*r*r);
+    float kap = kl*uRipL[i]*0.159155;
+    if (kap > 3.4 || kap < 0.03) continue;
+    vec2 dr = dv/r;
+    float cd = dot(dr, f2), mb = dot(dr, uBlurV);
+    float fade = 1.0 - smoothstep(0.0196, 0.1764, (mix(fpA2, fpL2, cd*cd) + mb*mb)*kl*kl*0.02533);
+    float env = ppow(kap, 2.5)*exp(-kap*kap)*2.64*str/(1.0 + age*0.32)*(1.0 - smoothstep(11.0, 18.0, age))*fade;
+    float ph = kl*r, crest = 0.5 + 0.5*cos(ph);
+    g += dr*(0.46*env*sin(ph));
+    crest *= crest*crest;
+    ripGlow += env*crest*crest*min(kap, 1.6)*0.6;                                // 波峰上一线微光，越靠里的短波越亮
+  }
+  g *= uSea;
+  // 涡眼：水面向中心陷下去
+  vec2 hv = x - uHole.xy;
+  float hr = length(hv) + 1e-3;
+  g += hv*(uHole.w*0.9*uHole.z*uHole.z/(hr*(hr*hr + 0.5*uHole.z*uHole.z)));
+  float sg2 = lost*uSea*uSea, sg = sqrt(sg2);
+  float tanD = sinD/max(length(rd.xz), 1e-3);
+
+  // 画不出来的细浪：一部分化作这一小片水面的随机倾角，其余算作模糊。小片与像素相称，
+  // 但不小于一帧里水面流过的距离，否则每帧都换一副样子，只剩噪点
+  float cs = clamp(max(1.1*min(fpL, fpA*10.0), 0.9*length(uBlurV)), 0.004, 16.0);
+  float lv = log2(cs), l0 = floor(lv), lb = lv - l0;
+  vec2 xr = vec2(dot(x, vec2(-WDIR.y, WDIR.x)), dot(x, WDIR));
+  float th = uTime*2.6 + gn*37.0;
+  vec2 dF = mix(facet(xr, l0, th), facet(xr, l0 + 1.0, th + 1.7), lb)*inversesqrt(lb*lb + (1.0 - lb)*(1.0 - lb));
+  float share = mix(0.74, 0.42, smoothstep(0.05, 4.0, fpL));
+  float vF = share*sg2;
+  float sR2 = sg2 - vF, sR = sqrt(sR2);
+  vec2 df = dF*sqrt(vF);
+  // 月光要的是碎：用足随机倾角。天光与镜像在近处要的是匀：只用一部分，余下的仍算模糊
+  float kS = mix(0.40, 1.0, smoothstep(0.02, 0.4, fpL));
+  vec2 gs = g + df*kS;
+  float sS2 = sg2 - vF*kS*kS, sS = sqrt(sS2);
+
+  vec3 n = normalize(vec3(-gs.x, 1.0, -gs.y));
+  float nv = max(dot(n, -rd), 0.0);
+  float nvE = min(sqrt(nv*nv + 0.8*sS2 + 1e-4), 1.0);   // 粗糙水面在掠射时并不像镜子：朝向观者的微面入射角更小
+  float F = 0.02 + 0.98*ppow(1.0 - nvE, 5.0);
+  vec3 r0 = reflect(rd, n);
+  r0 = normalize(vec3(r0.x, abs(r0.y) + 0.002, r0.z));
+
+  // 天光的倒影：沿仰角取三处，掠射时整体上移（背向观者的波面被挡住了）
+  float bias = 1.6*sS2/(sS + sinD), ev = 2.0*sS;
+  vec4 s1 = textureLod(uSky, skyUV(normalize(vec3(r0.x, max(r0.y + bias - 0.7*ev, 0.004), r0.z))), 0.0);
+  vec4 s2 = textureLod(uSky, skyUV(normalize(vec3(r0.x, r0.y + bias + 0.3*ev, r0.z))), 0.0);
+  vec4 s3 = textureLod(uSky, skyUV(normalize(vec3(r0.x, r0.y + bias + 1.5*ev, r0.z))), 0.0);
+  vec3 refl = DECODE(s1.rgb)*0.3 + DECODE(s2.rgb)*0.4 + DECODE(s3.rgb)*0.3;
+  float vis = 1.0 - s2.a*0.9;
+
+  // 月与日的倒影：一条由碎光组成的光路
+  vec2 gf = g + df;
+  vec3 nf = normalize(vec3(-gf.x, 1.0, -gf.y));
+  vec3 rr = reflect(rd, nf);
+  float lit = step(0.0, dot(nf, -rd))*step(0.0, rr.y)/(0.5 + 0.5*smoothstep(0.0, 2.2*sg, tanD));   // 掠射时约有一半的波面背向观者
+  float Fm = 0.02 + 0.98*ppow(1.0 - max(dot(-rd, normalize(uMoonDir - rd)), 0.0), 5.0);
+  vec3 spec = moonTint()*(mix(1.0, 0.5, uDawn)*uMoonGain*uGlintK*Fm*glint(rr, sR, uMoonDir, MOON_R*0.52, MOON_R*0.21, tanD));
+  if (uDawn > 0.6){
+    float Fs = 0.02 + 0.98*ppow(1.0 - max(dot(-rd, normalize(uSunDir - rd)), 0.0), 5.0);
+    spec += vec3(1.0, 0.70, 0.40)*(15.0*smoothstep(0.6, 1.0, uDawn)*Fs*glint(rr, sR, uSunDir, 0.034, 0.034, tanD));
+  }
+  spec *= vis*lit;
+
+  // 星尘的镜像（另一遍渲染得到）：随波面偏移，并被粗糙度沿竖直方向抹成一道光带
+  float sf = dot(gs, f2), sl = dot(gs, vec2(-f2.y, f2.x));
+  vec2 ruv = vUv + vec2(sl*tanD/uTan.x, -sf*1.7/uVfov);      // 横向偏转只有纵向的 tanD 倍，所以倒影总是竖着拉长
+  float bl = sS*1.1/uVfov;
+  float lod = log2(max(bl*uReflH*0.75, 2.0));
+  vec4 c4 = textureLod(uRefl, ruv, lod)*0.4
+          + textureLod(uRefl, ruv + vec2(0.0, bl), lod)*0.3
+          + textureLod(uRefl, ruv - vec2(0.0, bl), lod)*0.3;
+  vec3 cr = c4.rgb;
+  float occ = clamp(c4.a, 0.0, 1.0);                       // 挡光的星尘（如逆光的苇）在水里投下暗影
+  refl = refl*(1.0 - occ) + DECODE(FIN(cr))*uMirrorGain;
+  spec *= 1.0 - occ;
+
+  vec3 deep = mix(vec3(0.0015, 0.0060, 0.0110), vec3(0.008, 0.016, 0.030), uDawn);
+  vec2 dq = x - uGlowPos.xz;
+  float hh = max(uGlowPos.y, 5.0);
+  float pool = hh*hh/(dot(dq, dq) + hh*hh);
+  vec3 body = deep + uGlowCol*(pool*pool*0.035);
+  // 浅水（桃源里的池与水田）：水色浅，映得也清楚
+  float shoal = uShoal.w*(1.0 - smoothstep(uShoal.z*0.70, uShoal.z, length(x - uShoal.xy)));
+  body = mix(body, uShoalCol, shoal);
+  F = mix(F, max(F, 0.5), shoal);
+  vec3 col = mix(body, refl, F) + spec;
+  col += uGlowCol*pool*0.008;
+  // 被惊动的水泛起点点夜光
+  float speck = smoothstep(2.2, 4.0, dot(dF, dF))*5.0;
+  col += mix(vec3(0.16, 0.66, 0.82), vec3(1.00, 0.66, 0.40), uDawn)*ripGlow*(0.085 + 0.02*speck);
+  col *= 1.0 - uHole.w*(1.0 - smoothstep(uHole.z*0.3, uHole.z, hr));
+
+  float fog = 1.0 - exp(-t*0.0019);
+  vec3 hz0 = textureLod(uSky, skyUV(normalize(vec3(rd.x, 0.004, rd.z))), 0.0).rgb;
+  vec3 hzc = DECODE(hz0);
+  col = mix(col, hzc, fog*fog*0.8);
+  return col;
+}
+void main(){
+  vec3 rd = normalize(uCamRot*vec3((vUv*2.0 - 1.0)*uTan, -1.0));
+  vec3 col;
+  if (rd.y > 0.0){
+    vec4 s = textureLod(uSky, skyUV(rd), 0.0);
+    col = DECODE(s.rgb);
+    float vis = 1.0 - s.a*0.92;
+    col += moonDisc(rd)*vis;
+    col += sunDisc(rd)*vis;
+  } else {
+    col = ocean(uCamPos, vec3(rd.x, min(rd.y, -1e-4), rd.z));
+  }
+  o = vec4(ENCODE(col), 1.0);
+}`;
+
+// ── 粒子通用片元：小粒为高斯光点，失焦时化为散景圆盘
+const FS_SPRITE = HEAD + `
+in vec3 vCol; in float vA; in float vBk;
+out vec4 o;
+void main(){
+  vec2 q = gl_PointCoord*2.0 - 1.0;
+  float r2 = dot(q, q);
+  if (r2 > 1.0) discard;
+  float g = exp(-r2*4.2);
+  float r = sqrt(r2);
+  float disc = (1.0 - smoothstep(0.80, 1.0, r))*(0.70 + 0.45*smoothstep(0.45, 0.92, r))*0.42;
+  float s = mix(g, disc, vBk);
+  o = vec4(vCol*s, vA*s);
+}`;
+
+// ── 恒星
+const VS_STAR = HEAD + G_SKYUV + `
+layout(location=0) in vec4 aStar;
+layout(location=1) in vec4 aCol;
+uniform mat4 uProjM; uniform mat3 uViewRot; uniform sampler2D uSky; uniform vec3 uMoonDir, uPole;
+uniform float uTime, uStarPx, uSkyRot, uTrailArc, uTrailN, uStarK;
+out vec3 vCol; out float vA; out float vBk;
+void main(){
+  vec3 d = aStar.xyz;
+  // 星空绕北极旋转；转得快时，每颗星沿来路再画若干个渐暗的点，连成星轨
+  float fi = float(gl_InstanceID);
+  float ang = uSkyRot - fi*uTrailArc;
+  if (ang != 0.0){ float c = cos(ang), s = sin(ang); d = d*c + cross(uPole, d)*s + uPole*(dot(uPole, d)*(1.0 - c)); }
+  vec4 sk = textureLod(uSky, skyUV(d), 0.0);
+  float vis = (1.0 - sk.a)*smoothstep(0.0, 0.10, d.y);
+  vis *= 1.0 - smoothstep(0.9912, 0.9930, dot(d, uMoonDir));
+  float lum = dot(DECODE(sk.rgb), vec3(0.3, 0.5, 0.2));
+  vis *= 1.0/(1.0 + lum*34.0);
+  float m = aStar.w;
+  float tw = 0.76 + 0.24*sin(uTime*(1.2 + 3.5*aCol.a) + aCol.a*61.0);
+  float I = (0.10 + 2.8*m*m*m)*tw*vis*uStarK;
+  if (fi > 0.5) I *= 0.55*ppow(1.0 - fi/uTrailN, 1.5);
+  vCol = PENC(aCol.rgb*I); vA = 0.0; vBk = 0.0;
+  vec3 v = uViewRot*d;
+  gl_Position = uProjM*vec4(v*10.0, 1.0);
+  gl_PointSize = uStarPx*(1.0 + 2.4*m);
+}`;
+
+// ── 星轨：星空飞转时，每颗星沿来路拖出一道渐暗的弧（每颗星一条折线）
+const VS_STARTRAIL = HEAD + G_SKYUV + `
+layout(location=0) in vec4 aStar;
+layout(location=1) in vec4 aCol;
+uniform mat4 uProjM; uniform mat3 uViewRot; uniform sampler2D uSky; uniform vec3 uMoonDir, uPole;
+uniform float uSkyRot, uTrailArc, uSegs, uGain;
+out vec3 vCol;
+void main(){
+  float f = clamp(float(gl_VertexID)/uSegs, 0.0, 1.0), k = 1.0 - f;
+  float ang = uSkyRot - f*uTrailArc;
+  float c = cos(ang), s = sin(ang);
+  vec3 d = aStar.xyz*c + cross(uPole, aStar.xyz)*s + uPole*(dot(uPole, aStar.xyz)*(1.0 - c));
+  vec4 sk = textureLod(uSky, skyUV(d), 0.0);
+  float vis = (1.0 - sk.a)*smoothstep(0.0, 0.10, d.y);
+  vis *= 1.0 - smoothstep(0.9912, 0.9930, dot(d, uMoonDir));
+  vis *= 1.0/(1.0 + dot(DECODE(sk.rgb), vec3(0.3, 0.5, 0.2))*34.0);
+  float m = aStar.w;
+  vCol = PENC(aCol.rgb*((0.045 + 1.5*m*m*m)*vis*(k*sqrt(sqrt(k)))*uGain));
+  gl_Position = uProjM*vec4(uViewRot*d*10.0, 1.0);
+}`;
+const FS_FLAT = HEAD + `
+in vec3 vCol; out vec4 o;
+void main(){ o = vec4(vCol, 0.0); }`;
+
+// ── 流星
+const VS_METEOR = HEAD + `
+layout(location=0) in vec2 aM;
+uniform mat4 uProjM; uniform mat3 uViewRot;
+uniform vec4 uMetA[3], uMetB[3];
+uniform float uTime, uStarPx;
+out vec3 vCol; out float vA; out float vBk;
+void main(){
+  int s = int(aM.x + 0.5);
+  vec4 A = uMetA[s], B = uMetB[s];
+  float age = uTime - A.w;
+  float dur = 0.95;
+  float q = aM.y;
+  float head = age/dur;
+  float pos = min(head, 1.0) - q*B.w*min(head*3.0, 1.0);
+  vCol = vec3(0.0); vA = 0.0; vBk = 0.0;
+  if (A.w < 0.0 || age < 0.0 || age > dur + 0.7 || pos < 0.0){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  vec3 d = normalize(A.xyz + B.xyz*pos*0.6);
+  float fo = 1.0 - smoothstep(dur, dur + 0.7, age);
+  float I = ppow(1.0 - q, 2.4)*fo*smoothstep(0.0, 0.06, age)*(0.5 + 5.0*step(q, 0.015))*smoothstep(0.0, 0.06, d.y);
+  vCol = PENC(mix(vec3(0.75, 0.9, 1.0), vec3(1.0), step(q, 0.015))*I);
+  vec3 v = uViewRot*d;
+  gl_Position = uProjM*vec4(v*10.0, 1.0);
+  gl_PointSize = uStarPx*(1.2 + 2.6*(1.0 - q)*(1.0 - q));
+}`;
+
+// ── 泛光：十三点降采样、帐形升采样
+const FS_DOWN = HEAD + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uTexel; uniform float uKnee;
+vec3 S(vec2 d){ return FIN(texture(uTex, vUv + uTexel*d).rgb); }
+void main(){
+  vec3 a = S(vec2(-2.0, 2.0)), b = S(vec2(0.0, 2.0)), c = S(vec2(2.0, 2.0));
+  vec3 d = S(vec2(-2.0, 0.0)), e = S(vec2(0.0)), f = S(vec2(2.0, 0.0));
+  vec3 g = S(vec2(-2.0, -2.0)), h = S(vec2(0.0, -2.0)), i = S(vec2(2.0, -2.0));
+  vec3 j = S(vec2(-1.0, 1.0)), k = S(vec2(1.0, 1.0)), l = S(vec2(-1.0, -1.0)), m = S(vec2(1.0, -1.0));
+  vec3 col = e*0.125 + (a + c + g + i)*0.03125 + (b + d + f + h)*0.0625 + (j + k + l + m)*0.125;
+  if (uKnee > 0.0){
+    float lum = dot(DECODE(col), vec3(0.2126, 0.7152, 0.0722));
+    col *= mix(0.05, 1.0, smoothstep(uKnee*0.45, uKnee*1.7, lum));
+  }
+  o = vec4(col, 1.0);
+}`;
+const FS_UP = HEAD + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uTexel; uniform float uW;
+void main(){
+  vec4 d = uTexel.xyxy*vec4(1.0, 1.0, -1.0, 0.0);
+  vec3 s = texture(uTex, vUv - d.xy).rgb + texture(uTex, vUv - d.wy).rgb*2.0 + texture(uTex, vUv - d.zy).rgb
+         + texture(uTex, vUv + d.zw).rgb*2.0 + texture(uTex, vUv).rgb*4.0 + texture(uTex, vUv + d.xw).rgb*2.0
+         + texture(uTex, vUv + d.zy).rgb + texture(uTex, vUv + d.wy).rgb*2.0 + texture(uTex, vUv + d.xy).rgb;
+  o = vec4(s*(uW/16.0), 1.0);
+}`;
+// 抹平实体边缘的锯齿：只动有实体的那几个像素，天、海与星尘一概不碰
+const FS_AA = HEAD + `
+uniform sampler2D uTex, uDep; uniform vec2 uTexel;
+out vec4 o;
+float lum(vec3 c){ c = DECODE(c); return dot(c/(1.0 + c), vec3(0.299, 0.587, 0.114)); }
+void main(){
+  vec2 uv = gl_FragCoord.xy*uTexel;
+  vec4 m = textureLod(uTex, uv, 0.0);
+  o = m;
+  float d = min(textureLod(uDep, uv, 0.0).r, min(min(textureLod(uDep, uv + vec2(uTexel.x, 0.0), 0.0).r, textureLod(uDep, uv - vec2(uTexel.x, 0.0), 0.0).r), min(textureLod(uDep, uv + vec2(0.0, uTexel.y), 0.0).r, textureLod(uDep, uv - vec2(0.0, uTexel.y), 0.0).r)));
+  if (d > 0.99999) return;
+  float lM = lum(m.rgb), lNW = lum(textureLod(uTex, uv + vec2(-0.5, 0.5)*uTexel, 0.0).rgb), lNE = lum(textureLod(uTex, uv + vec2(0.5, 0.5)*uTexel, 0.0).rgb), lSW = lum(textureLod(uTex, uv + vec2(-0.5, -0.5)*uTexel, 0.0).rgb), lSE = lum(textureLod(uTex, uv + vec2(0.5, -0.5)*uTexel, 0.0).rgb);
+  float mn = min(lM, min(min(lNW, lNE), min(lSW, lSE))), mx = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+  if (mx - mn < max(0.010, mx*0.08)) return;
+  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+  float rd = max((lNW + lNE + lSW + lSE)*0.03, 0.004);
+  dir = clamp(dir/(min(abs(dir.x), abs(dir.y)) + rd), -6.0, 6.0)*uTexel;
+  vec4 a = 0.5*(textureLod(uTex, uv + dir*(1.0/3.0 - 0.5), 0.0) + textureLod(uTex, uv + dir*(2.0/3.0 - 0.5), 0.0));
+  vec4 b = a*0.5 + 0.25*(textureLod(uTex, uv - dir*0.5, 0.0) + textureLod(uTex, uv + dir*0.5, 0.0));
+  float lB = lum(b.rgb);
+  o = lB < mn || lB > mx ? a : b;
+}`;
+const FS_COPY = HEAD + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex;
+void main(){ o = texture(uTex, vUv); }`;
+
+// ── 合成：色散、泛光、化形闪光、暗角、电影色调映射、颗粒与抖动
+const FS_FINAL = HEAD + G_HASH + `
+in vec2 vUv; out vec4 o;
+uniform sampler2D uScene, uBloom;
+uniform vec2 uFlashPos;
+uniform vec3 uFlashCol;
+uniform float uTime, uExpo, uBloomAmt, uFlash, uCA, uGrain, uFade, uAspect;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
+void main(){
+  vec2 c = vUv - 0.5;
+  float r2 = dot(c, c)*2.0;
+  vec2 off = c*r2*uCA;
+  vec3 col = vec3(texture(uScene, vUv + off).r, texture(uScene, vUv).g, texture(uScene, vUv - off).b);
+  vec3 bl = vec3(texture(uBloom, vUv + off*1.5).r, texture(uBloom, vUv).g, texture(uBloom, vUv - off*1.5).b);
+  col = DECODE(FIN(col)) + DECODE(FIN(bl))*uBloomAmt;
+  vec2 fd = (vUv - uFlashPos)*vec2(uAspect, 1.0);
+  col += uFlashCol*uFlash*(0.004 + 0.45*exp(-dot(fd, fd)*55.0));
+  col *= uExpo*(1.0 - 0.46*ppow(r2, 1.25));
+  col = aces(col);
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(col, col*col*(3.0 - 2.0*col), 0.16);
+  col += vec3(-0.004, 0.001, 0.010)*(1.0 - l)*(1.0 - l);
+  col = pow(max(col, 0.0), vec3(1.0/2.2));
+  uint s = uint(gl_FragCoord.x) + uhash(uint(gl_FragCoord.y) + uhash(uint(uTime*60.0)));
+  float n = float(uhash(s) >> 8)*(1.0/16777216.0);
+  col += (n - 0.5)*(uGrain*(1.0 - 0.6*l) + 1.5/255.0);
+  o = vec4(col*uFade, 1.0);
+}`;
+
+// ───────────────────────── 星尘：各卷共用的运动学与着色器骨架 ─────────────────────────
+// 每一卷的主体都有甲、乙两态（鲲与鹏、春与秋、龙与星），由同一批粒子在两态之间往返。
+// 会飞的主体沿一条蜿蜒的航迹远行；坐标系随它平移，所以它始终在原点，海与尘向后流去。
+// 航迹以「已走过的路程」为自变量，故两态走同一条曲线，快的一态转弯时也倾得更深。
+let DM = 9.0;                           // 当前一卷的化形时长（秒）
+let PA = 60.0;                          // 当前一卷航迹蜿蜒的幅度
+const PK = 1 / 90, PH0 = -2.17;         // 蜿蜒的波数与初相
+const PSI = 28 * Math.PI / 180, D0 = [Math.cos(PSI), Math.sin(PSI)];   // 大方向略偏向镜头一侧
+
+const CHAPTERS = [];                    // 各卷在自己的文件里登记
+const morph = { t0: -40, dir: -1, va: 0, vb: 0, x0: -300, busy: false };
+function morphAt(T) { const s = clamp((T - morph.t0) / DM, 0, 1); return morph.dir > 0 ? s : 1 - s; }
+function travel(tau) { const I = tau < 0 ? 0 : (tau < DM ? tau * tau / (2 * DM) : tau - 0.5 * DM); return morph.va * tau + (morph.vb - morph.va) * I; }
+function frameAt(T, Tnow) {
+  const X = travel(T - morph.t0), Xn = travel(Tnow - morph.t0), ps = PK * (morph.x0 + X) + PH0;
+  const lat = PA * (Math.sin(ps) - Math.sin(PK * (morph.x0 + Xn) + PH0)), al = X - Xn, k = PA * PK * Math.cos(ps);
+  const fx = D0[0] - D0[1] * k, fz = D0[1] + D0[0] * k, l = Math.hypot(fx, fz);
+  return { c: [D0[0] * al - D0[1] * lat, 0, D0[1] * al + D0[0] * lat], f: [fx / l, 0, fz / l], r: [-fz / l, 0, fx / l] };
+}
+function worldAt(T) {               // 航迹上的绝对位置（双精度），供海面与浮尘向后流动
+  const X = morph.x0 + travel(T - morph.t0), lat = PA * Math.sin(PK * X + PH0);
+  return [D0[0] * X - D0[1] * lat, D0[1] * X + D0[0] * lat];
+}
+
+// 着色器里的同一套：化形进度与航迹
+const gPath = (dm, pa) => `
+uniform float uMT0, uMDir, uVa, uVb, uX0;
+const float DM = ${dm.toFixed(1)};
+const float PA = ${pa.toFixed(1)};
+const float PK = ${PK.toFixed(6)};
+const float PH0 = ${PH0.toFixed(3)};
+const vec2 D0 = vec2(${D0[0].toFixed(5)}, ${D0[1].toFixed(5)});
+float morphAt(float T){ float s = clamp((T - uMT0)/DM, 0.0, 1.0); return uMDir > 0.0 ? s : 1.0 - s; }
+float travel(float tau){
+  float I = tau < 0.0 ? 0.0 : (tau < DM ? tau*tau/(2.0*DM) : tau - 0.5*DM);
+  return uVa*tau + (uVb - uVa)*I;
+}
+// T 时刻在随行坐标系里的位置 c、航向 hv、倾侧角 bank
+void pathAt(float T, out vec3 c, out vec2 hv, out float bank){
+  float X = travel(T - uMT0), Xn = travel(uTime - uMT0);
+  float ps = PK*(uX0 + X) + PH0, sn = sin(ps);
+  float lat = PA*(sn - sin(PK*(uX0 + Xn) + PH0)), al = X - Xn;
+  c = vec3(D0.x*al - D0.y*lat, 0.0, D0.y*al + D0.x*lat);
+  hv = normalize(D0 + vec2(-D0.y, D0.x)*(PA*PK*cos(ps)));
+  float v = uVa + (uVb - uVa)*clamp((T - uMT0)/DM, 0.0, 1.0);
+  bank = -atan(v*v*PA*PK*PK*sn/2.1);
+}
+`;
+
+// 各卷共用的小工具
+const G_COMMON = `
+float gOcc = 0.0;        // 遮挡：某一卷想让粒子挡住身后的光（如月前的剪影）时，在 surface 里写入
+// 沿展向 u 以 a + b·u 的转角弯成圆弧，v 为垂直于翼面的偏移
+vec2 bendArc(float u, float v, float a, float b){
+  float ang = a + b*u;
+  vec2 c;
+  if (abs(b) < 1e-4) c = vec2(cos(a), sin(a))*u;
+  else c = vec2(sin(ang) - sin(a), cos(a) - cos(ang))/b;
+  return c + v*vec2(-sin(ang), cos(ang));
+}
+vec3 toWorld(vec3 L, float roll, float pitch, float yc, vec3 c, vec3 f, vec3 r){
+  float cr = cos(roll), sr = sin(roll);
+  L.yz = vec2(L.y*cr - L.z*sr, L.y*sr + L.z*cr);
+  float cp = cos(pitch), sp = sin(pitch);
+  L.xy = vec2(L.x*cp - L.y*sp, L.x*sp + L.y*cp);
+  return c + f*L.x + vec3(0.0, L.y + yc, 0.0) + r*L.z;
+}
+vec3 pal5(float h, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e2){
+  h = clamp(h, 0.0, 1.0)*4.0;
+  return h < 1.0 ? mix(a, b, h) : h < 2.0 ? mix(b, c, h - 1.0) : h < 3.0 ? mix(c, d, h - 2.0) : mix(d, e2, h - 3.0);
+}
+`;
+
+const G_CATTR = `
+layout(location=0) in vec3 aK;
+layout(location=1) in vec3 aP;
+layout(location=2) in vec4 aA;
+layout(location=3) in vec4 aB;
+layout(location=4) in vec4 aR;
+uniform mat4 uVP;
+uniform vec3 uCenter;
+uniform vec3 uCamPos, uKey;
+uniform float uTime, uIntro, uProj, uFocus, uAper, uMirror, uSizeMul, uBright, uMaxPx;
+uniform float uDeep;          // 水下的粒子透上来几分（多数卷为零：水面以下一概不见）
+uniform sampler2D uNoise;
+out vec3 vCol; out float vA; out float vBk;
+`;
+
+// ── 主体。每一卷另供一段着色器，须定义：
+//   creatureWorld（某时刻的世界坐标与化形进度）、palK / palP（两态的色谱）、
+//   surface（体表明暗）、introWarp（开场）；尾迹另需 trailLife 与 trailPath。
+const VS_CR_MAIN = `
+uniform vec4 uStirO[6], uStirD[6];
+uniform vec3 uStirM[6];
+uniform vec4 uPulse[2];
+void main(){
+  float e, bell;
+  vec3 W = creatureWorld(aK, aP, aA, aB, aR, uTime, e, bell);
+  int bits = int(aR.w*255.0 + 0.5);
+  float soft = mix(float((bits >> 2) & 1), float((bits >> 3) & 1), e);
+  float spark = float((bits >> 4) & 1);
+  float sz = mix(aA.x, aB.x, e), br = mix(aA.y, aB.y, e);
+  vec3 col = mix(palK(aA.z), palP(aB.z), e);
+  surface(W, e, bell, bits, spark, sz, br, col);
+  introWarp(W, br, col, sz);
+
+  // 指尖拨动：沿视线劈开星尘，随手势方向带起
+  float heat = 0.0;
+  for (int i = 0; i < 6; i++){
+    vec4 so = uStirO[i];
+    if (so.w < 0.002) continue;
+    vec3 sd = uStirD[i].xyz;
+    float rad = uStirD[i].w;
+    vec3 rel = W - so.xyz;
+    vec3 pp = rel - sd*dot(rel, sd);
+    float d2 = dot(pp, pp);
+    float w = so.w*exp(-d2/(rad*rad));
+    W += (pp*inversesqrt(d2 + 1e-4)*rad*0.85 + uStirM[i])*w;
+    heat += w;
+  }
+  // 轻触：一道光自触点荡开
+  for (int i = 0; i < 2; i++){
+    float age = uTime - uPulse[i].w;
+    if (age < 0.0 || age > 4.5) continue;
+    vec3 rel = W - uPulse[i].xyz;
+    float d = length(rel);
+    float wv = exp(-sqr((d - age*20.0)/3.5))*exp(-age*0.8);
+    W += rel/(d + 1e-3)*wv*1.1;
+    heat += wv*1.5;
+  }
+  br *= 1.0 + heat*1.8;
+  col = mix(col, vec3(1.0), clamp(heat*0.5, 0.0, 0.7));
+
+  float tw = 0.82 + 0.18*sin(uTime*(1.7 + 4.0*aR.x) + aR.y*47.0);
+  tw *= 1.0 + spark*1.3*ppow(0.5 + 0.5*sin(uTime*(0.9 + 2.2*aR.y) + aR.x*31.0), 6.0);
+  br *= tw;
+
+  float wy = W.y;
+  W.y *= uMirror;
+  vec4 clip = uVP*vec4(W, 1.0);
+  float dist = max(clip.w, 0.01);
+  float ws = (0.045 + sz*sz*1.25)*mix(1.0, 3.2, soft)*uSizeMul;
+  float px = ws*uProj/dist;
+  float coc = min(uAper*uProj*abs(1.0/uFocus - 1.0/dist), 9.0);
+  float pc = clamp(sqrt(px*px + coc*coc), 1.35, uMaxPx);
+  float I = br*uBright*(px*px)/(pc*pc)*mix(1.0, 0.16, soft);
+  I *= uMirror > 0.0 ? max(smoothstep(-0.6, 0.3, wy), uDeep*exp(min(wy, 0.0)*0.075)) : step(0.2, wy);
+  I = FIN(I);
+  col = mix(col, col*vec3(0.30, 0.80, 1.00), uDeep*(1.0 - smoothstep(-2.5, 0.3, wy)));
+  vCol = PENC(col*I);
+  vA = min(I*0.20, 0.5)*(1.0 - soft*0.7)*step(0.0, uMirror);
+  vA = clamp(max(vA, gOcc*clamp(3.0*(px*px)/(pc*pc), 0.0, 1.0)), 0.0, 1.0);
+  vBk = smoothstep(1.6, 4.0, coc/max(px, 0.5));
+  gl_Position = clip;
+  gl_PointSize = pc;
+  if ((I < 0.0004 && gOcc < 0.004) || clip.w < 0.05){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
+}`;
+
+// ── 尾迹：每粒从主体某处于过去某一刻脱落，此后的去向由各卷决定
+const G_TATTR = `
+layout(location=5) in vec4 aT;
+`;
+const VS_TR_MAIN = `
+void main(){
+  uint id = uint(gl_VertexID)*7u + uint(gl_InstanceID)*104729u + 13u;
+  vec3 hr = h3(id);
+  float life = trailLife(aT.x);
+  float age = mod(uTime + (aT.y + hr.x)*life, life);
+  float Te = uTime - age;
+  float e, bell;
+  vec3 E = creatureWorld(aK, aP, aA, aB, aR, Te, e, bell);
+  vec3 W, col; float ws, br;
+  trailPath(E, age, life, hr, e, bell, W, col, ws, br);
+  float tw = 0.7 + 0.3*sin(uTime*(2.0 + 5.0*hr.z) + hr.x*40.0);
+
+  float wy = W.y;
+  W.y *= uMirror;
+  vec4 clip = uVP*vec4(W, 1.0);
+  float dist = max(clip.w, 0.01);
+  float px = ws*uProj/dist;
+  float coc = min(uAper*uProj*abs(1.0/uFocus - 1.0/dist), 9.0);
+  float pc = clamp(sqrt(px*px + coc*coc), 1.35, uMaxPx);
+  float I = br*tw*uBright*(px*px)/(pc*pc);
+  I *= uMirror > 0.0 ? max(smoothstep(-0.6, 0.3, wy), uDeep*exp(min(wy, 0.0)*0.075)) : step(0.2, wy);
+  I = FIN(I);
+  col = mix(col, col*vec3(0.30, 0.80, 1.00), uDeep*(1.0 - smoothstep(-2.5, 0.3, wy)));
+  vCol = PENC(col*I);
+  vA = clamp(min(I*0.10, 0.3), 0.0, 1.0)*step(0.0, uMirror);
+  vBk = smoothstep(1.6, 4.0, coc/max(px, 0.5));
+  gl_Position = clip;
+  gl_PointSize = pc;
+  if (I < 0.0004 || clip.w < 0.05){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
+}`;
+function mkChapterProgs(ch) {
+  return {
+    cr: mkProg(HEAD + G_HASH + G_CATTR + G_COMMON + ch.glsl + VS_CR_MAIN, FS_SPRITE),
+    tr: mkProg(HEAD + '#define TRAIL\n' + G_HASH + G_CATTR + G_TATTR + G_COMMON + ch.glsl + VS_TR_MAIN, FS_SPRITE)
+  };
+}
+
+// ── 浮尘：随镜头包裹的微粒，近处化为大片散景
+const VS_MOTE = HEAD + `
+layout(location=0) in vec4 aS;
+uniform mat4 uVP;
+uniform vec3 uCamPos, uCenter, uGlowCol, uBox, uTintN, uTintD;
+uniform vec2 uScroll;
+uniform float uTime, uProj, uFocus, uAper, uMaxPx, uDawn, uBase, uGain;
+out vec3 vCol; out float vA; out float vBk;
+void main(){
+  vec3 p = aS.xyz*uBox;
+  p.xz -= uScroll;
+  p += vec3(sin(uTime*0.11 + aS.w*20.0)*3.0,
+            uTime*0.20*(0.4 + aS.w) + sin(uTime*0.17 + aS.x*30.0)*2.0,
+            cos(uTime*0.13 + aS.w*14.0)*3.0);
+  vec3 o0 = uCamPos - uBox*0.5;
+  o0.y = 0.5;
+  p = mod(p - o0, uBox) + o0;
+  vec4 clip = uVP*vec4(p, 1.0);
+  float dist = max(clip.w, 0.01);
+  float px = (uBase + uBase*1.4*aS.w)*uProj/dist;
+  float coc = uAper*uProj*abs(1.0/uFocus - 1.0/dist)*1.4;
+  float pc = clamp(sqrt(px*px + coc*coc), 1.3, uMaxPx);
+  float en = (px*px)/(pc*pc);
+  float dg = distance(p, uCenter);
+  float lit = 0.22 + 3.2/(1.0 + dg*dg*0.0022);
+  vec3 tint = mix(uTintN, uTintD, uDawn);
+  vec3 c = mix(tint, uGlowCol/(max(max(uGlowCol.r, uGlowCol.g), uGlowCol.b) + 1e-3), clamp(lit*0.2, 0.0, 0.7));
+  float tw = 0.55 + 0.45*sin(uTime*(0.6 + aS.w*1.7) + aS.x*50.0);
+  float I = uGain*lit*tw*max(en, 0.012)*smoothstep(1.5, 7.0, dist);
+  vec2 nd = clip.xy/max(clip.w, 1e-3);
+  float ef = 1.0 - smoothstep(0.84, 1.0, max(abs(nd.x), abs(nd.y)));
+  I *= mix(1.0, ef, smoothstep(6.0, 24.0, pc));
+  vCol = PENC(c*I); vA = 0.0;
+  vBk = smoothstep(1.6, 4.0, coc/max(px, 0.5));
+  gl_Position = clip;
+  gl_PointSize = pc;
+  if (clip.w < 0.3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
+}`;
+
+// ── 水击三千里：环状水花与中心水柱，弹道解析可得
+const VS_SPRAY = HEAD + `
+layout(location=0) in vec4 aS;
+uniform mat4 uVP;
+uniform vec4 uSplash[2];
+uniform vec3 uSprayCol;
+uniform float uTime, uProj, uMaxPx;
+out vec3 vCol; out float vA; out float vBk;
+void main(){
+  vec4 S = uSplash[gl_VertexID & 1];
+  float age = uTime - S.z;
+  float central = step(aS.w, 0.28);
+  float rr = mix(4.0 + 12.0*aS.y, 3.2*aS.y, central)*S.w;
+  float a = age - mix(rr/20.0, 0.0, central) - aS.z*0.3;
+  vCol = vec3(0.0); vA = 0.0; vBk = 0.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
+  if (S.w <= 0.0 || a < 0.0 || age > 9.0) return;
+  float ang = aS.x*6.28318;
+  vec2 dr = vec2(cos(ang), sin(ang));
+  float k1 = fract(aS.z*7.31), k2 = fract(aS.w*5.17);
+  float vy = mix(6.0 + 11.0*k1, 15.0 + 16.0*k1, central)*sqrt(S.w);
+  float vr = mix(2.5 + 6.5*k2, 0.4 + 2.2*aS.y, central);
+  vec3 p = vec3(S.x + dr.x*(rr + vr*a), vy*a - 6.5*a*a, S.y + dr.y*(rr + vr*a));
+  if (p.y < 0.0) return;
+  vec4 clip = uVP*vec4(p, 1.0);
+  if (clip.w < 0.3) return;
+  float px = (0.07 + 0.13*k2*k2)*uProj/clip.w;
+  float pc = clamp(px, 1.3, uMaxPx);
+  float I = (0.35 + 0.9*k1)*(px*px)/(pc*pc)*exp(-a*0.25)*smoothstep(0.0, 0.5, p.y + 0.3);
+  vCol = PENC(uSprayCol*I);
+  gl_Position = clip;
+  gl_PointSize = pc;
+}`;
+
+// ───────────────────────── 形体：以星尘点云程序化生成各卷的主体 ─────────────────────────
+// 粒子的标记位。前两位由各卷自行解释（卷一：甲态的鳍、乙态的翼）；其余各卷同义：柔光、亮星、按体表明暗
+const F_FINK = 1, F_WINGP = 2, F_SOFTK = 4, F_SOFTP = 8, F_SPARK = 16, F_NK = 32, F_NP = 64;
+const F_A1 = 1, F_B1 = 2;
+
+function mulberry(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+class Cloud {
+  constructor(cap) {
+    this.cap = cap; this.n = 0;
+    this.p = new Float32Array(cap * 3);
+    this.sz = new Float32Array(cap); this.br = new Float32Array(cap); this.hue = new Float32Array(cap);
+    this.key = new Float32Array(cap); this.flex = new Float32Array(cap); this.shed = new Float32Array(cap);
+    this.flag = new Uint8Array(cap);
+  }
+  put(x, y, z, sz, br, hue, key, flex, flag, shed) {
+    if (this.n >= this.cap) return;
+    const i = this.n++;
+    this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z;
+    this.sz[i] = sz; this.br[i] = br; this.hue[i] = hue; this.key[i] = key;
+    this.flex[i] = flex; this.flag[i] = flag; this.shed[i] = shed;
+  }
+}
+
+// ── 配对：两态的粒子一一对应。默认按「左右、头尾」的次序对应，使鳍化为翼、飘带化为尾翎；
+// aligned 则按生成时的下标对应（两态由同一段代码成对写出）。delay 给出每粒化形的先后
+function pairForms(N, K, P, rnd, opt) {
+  const order = c => {
+    const B = 4096, cnt = new Uint32Array(2 * B + 1), kq = new Uint16Array(N), idx = new Uint32Array(N);
+    for (let i = 0; i < N; i++) {
+      const z = c.p[i * 3 + 2], side = z > 0 ? 1 : (z < 0 ? 0 : (i & 1));
+      kq[i] = side * B + clamp((c.key[i] * B) | 0, 0, B - 1);
+      cnt[kq[i] + 1]++;
+    }
+    for (let i = 0; i < 2 * B; i++) cnt[i + 1] += cnt[i];
+    for (let i = 0; i < N; i++) idx[cnt[kq[i]]++] = i;
+    return idx;
+  };
+  const ident = () => { const idx = new Uint32Array(N); for (let i = 0; i < N; i++) idx[i] = i; return idx; };
+  const oK = opt.orderK || (opt.aligned ? ident() : order(K)), oP = opt.orderP || (opt.aligned ? ident() : order(P));
+  const perm = new Uint32Array(N);
+  for (let i = 0; i < N; i++) perm[i] = i;
+  // 打乱次序；opt.front 指明最前面的若干粒（如只挡光、不发光的）仍留在最前，先画
+  const F0 = Math.min(opt.front | 0, N);
+  const shuf = (lo, hi) => { for (let i = hi - 1; i > lo; i--) { const j = lo + ((rnd() * (i - lo + 1)) | 0), t = perm[i]; perm[i] = perm[j]; perm[j] = t; } };
+  shuf(F0, N);
+  if (F0 > 1) shuf(0, F0);
+  const posK = new Float32Array(N * 3), posP = new Float32Array(N * 3), attr = new Uint8Array(N * 12);
+  const shedK = new Float32Array(N), shedP = new Float32Array(N);
+  const b8 = v => clamp(Math.round(v * 255), 0, 255);
+  for (let s = 0; s < N; s++) {
+    const d = perm[s], a = oK[s], b = oP[s];
+    posK[d * 3] = K.p[a * 3]; posK[d * 3 + 1] = K.p[a * 3 + 1]; posK[d * 3 + 2] = K.p[a * 3 + 2];
+    posP[d * 3] = P.p[b * 3]; posP[d * 3 + 1] = P.p[b * 3 + 1]; posP[d * 3 + 2] = P.p[b * 3 + 2];
+    const o = d * 12;
+    attr[o] = b8(K.sz[a]); attr[o + 1] = b8(K.br[a]); attr[o + 2] = b8(K.hue[a]); attr[o + 3] = b8(K.flex[a]);
+    attr[o + 4] = b8(P.sz[b]); attr[o + 5] = b8(P.br[b]); attr[o + 6] = b8(P.hue[b]); attr[o + 7] = b8(P.flex[b]);
+    attr[o + 8] = b8(rnd()); attr[o + 9] = b8(rnd());
+    attr[o + 10] = b8(opt.delay(posK, posP, d, rnd, K.key[a], P.key[b]));
+    attr[o + 11] = K.flag[a] | P.flag[b];
+    shedK[d] = K.shed[a]; shedP[d] = P.shed[b];
+  }
+  // 尾迹的发射点：按「易散落」权重抽取
+  const pickTrail = NT => {
+    const tK = new Float32Array(NT * 3), tP = new Float32Array(NT * 3), tA = new Uint8Array(NT * 16);
+    let got = 0, i = 0, guard = 0;
+    while (got < NT && guard < N * 40) {
+      const w = Math.max(shedK[i], shedP[i]);
+      if (rnd() < (opt.trailFloor == null ? 0.015 : opt.trailFloor) + 0.6 * w * w) {
+        tK.set(posK.subarray(i * 3, i * 3 + 3), got * 3); tP.set(posP.subarray(i * 3, i * 3 + 3), got * 3);
+        tA.set(attr.subarray(i * 12, i * 12 + 12), got * 16);
+        tA[got * 16 + 12] = b8(rnd()); tA[got * 16 + 13] = b8(rnd());
+        tA[got * 16 + 14] = b8(0.12 + 0.88 * shedK[i]); tA[got * 16 + 15] = b8(0.12 + 0.88 * shedP[i]);
+        got++;
+      }
+      i = (i + 1) % N; guard++;
+    }
+    return { tK, tP, tA, n: got };
+  };
+  return { posK, posP, attr, pickTrail };
+}
+
+// ── 星空：散布的恒星、银河带上的密集星群，以及北斗与北极星
+function buildStars() {
+  const rnd = mulberry(7741);
+  const out = [];
+  const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return (u - 2) * 0.866; };
+  const tints = [[0.80, 0.88, 1.0], [1.0, 0.97, 0.92], [1.0, 0.85, 0.68], [0.72, 0.80, 1.0]];
+  const tint = () => { const t = rnd(); return tints[t < 0.6 ? 0 : t < 0.85 ? 1 : t < 0.95 ? 2 : 3]; };
+  for (let i = 0; i < 5200; i++) {
+    const y = rnd() * 1.02 - 0.02, a = rnd() * TAU, h = Math.sqrt(Math.max(0, 1 - y * y)), c = tint();
+    out.push(Math.cos(a) * h, y, Math.sin(a) * h, Math.pow(rnd(), 3.2), c[0], c[1], c[2], rnd());
+  }
+  const mn = [0, 0.5, -0.8660254], t1 = [1, 0, 0], t2 = [0, 0.8660254, 0.5];
+  for (let i = 0; i < 3800; i++) {
+    const phi = rnd() * TAU, lat = gauss() * 0.15, cl = Math.cos(lat), sl = Math.sin(lat), cp = Math.cos(phi), sp = Math.sin(phi);
+    const d = [cl * (cp * t1[0] + sp * t2[0]) + sl * mn[0], cl * (cp * t1[1] + sp * t2[1]) + sl * mn[1], cl * (cp * t1[2] + sp * t2[2]) + sl * mn[2]];
+    if (d[1] < -0.02) continue;
+    const c = tint();
+    out.push(d[0], d[1], d[2], Math.pow(rnd(), 5) * 0.62, c[0], c[1], c[2], rnd());
+  }
+  // 北斗七星与勾陈一（赤经、赤纬），保持彼此真实的角距，整体转到月亮左上方的天空
+  const cat = [[11.062, 61.75, 0.92, 2], [11.031, 56.38, 0.84, 0], [11.897, 53.69, 0.84, 0], [12.257, 57.03, 0.70, 0], [12.900, 55.96, 0.93, 0], [13.399, 54.93, 0.86, 0], [13.792, 49.31, 0.90, 0], [2.530, 89.26, 0.88, 1]];
+  const vec = cat.map(([ra, dec]) => { const a = ra / 24 * TAU, d = dec / 180 * Math.PI; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; });
+  const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const c0 = nrm(vec.slice(0, 7).reduce((s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]], [0, 0, 0]));
+  const pole = [0, 0, 1], e1 = nrm([pole[0] - c0[0] * dot(c0, pole), pole[1] - c0[1] * dot(c0, pole), pole[2] - c0[2] * dot(c0, pole)]), e2 = cross(c0, e1);
+  const T = nrm([-0.4636, 0.3746, -0.8030]), Pw = nrm([-0.6351, 0.6947, -0.3377]);
+  const U = nrm([Pw[0] - T[0] * dot(T, Pw), Pw[1] - T[1] * dot(T, Pw), Pw[2] - T[2] * dot(T, Pw)]), Rr = cross(T, U);
+  let polaris = [0, 1, 0];
+  vec.forEach((v, i) => {
+    const w = dot(v, c0), a = dot(v, e2), b = dot(v, e1), c = tints[cat[i][3]];
+    const d = [w * T[0] + a * Rr[0] + b * U[0], w * T[1] + a * Rr[1] + b * U[1], w * T[2] + a * Rr[2] + b * U[2]];
+    if (i === 7) polaris = nrm(d);
+    out.push(d[0], d[1], d[2], cat[i][2], c[0], c[1], c[2], rnd());
+  });
+  // 地平线以下的另一半天球：平时不画，星空旋转时才会转上来
+  const nUp = out.length / 8, r2 = mulberry(9917);
+  for (let i = 0; i < 5200; i++) {
+    const y = -0.02 - r2() * 0.98, a = r2() * TAU, h = Math.sqrt(Math.max(0, 1 - y * y)), t = r2(), c = tints[t < 0.6 ? 0 : t < 0.85 ? 1 : t < 0.95 ? 2 : 3];
+    out.push(Math.cos(a) * h, y, Math.sin(a) * h, Math.pow(r2(), 3.2), c[0], c[1], c[2], r2());
+  }
+  for (let i = 0; i < 3800; i++) {
+    let u = 0; for (let k = 0; k < 4; k++) u += r2();
+    const phi = r2() * TAU, lat = (u - 2) * 0.866 * 0.15, cl = Math.cos(lat), sl = Math.sin(lat), cp = Math.cos(phi), sp = Math.sin(phi);
+    const d = [cl * (cp * t1[0] + sp * t2[0]) + sl * mn[0], cl * (cp * t1[1] + sp * t2[1]) + sl * mn[1], cl * (cp * t1[2] + sp * t2[2]) + sl * mn[2]];
+    if (d[1] >= -0.02) continue;
+    out.push(d[0], d[1], d[2], Math.pow(r2(), 5) * 0.62, 0.80, 0.88, 1.0, r2());
+  }
+  return { data: new Float32Array(out), nUp, n: out.length / 8, pole: polaris };
+}
+
+// ───────────────────────── 造型与着色的公共小件：后添的各卷共用 ─────────────────────────
+// 粒子的种类（0 至 7）记在乙态的三个标志位里，着色器用 ptOf 取回
+const T2F = t => (t & 1 ? 2 : 0) | (t & 2 ? 64 : 0) | (t & 4 ? 128 : 0);
+
+// 一卷的两朵点云与往里添粒子的家什。
+// put(pk, pp, type, a, b, o)：pk、pp 是同一粒在甲、乙两态的位置；a、b 是两态各自的 [大小, 亮度, 色相]；
+// o：key 化形的次序（0 先 1 后），fa / fb 两态各带一个自定的数（0..1），spark 亮星，softA / softB 柔光，
+//    k1 / nk 甲态的两个自定标记，sk / sp 两态各自「易散落」的程度（决定尾迹从哪里发出）
+function mkKit(N, rnd) {
+  const K = new Cloud(N), P = new Cloud(N);
+  const gs = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.732;
+  const ball = () => { const u = rnd() * 2 - 1, t = rnd() * TAU, h = Math.sqrt(1 - u * u); return [h * Math.cos(t), u, h * Math.sin(t)]; };
+  const put = (pk, pp, type, a, b, o) => {
+    if (K.n >= N) return;
+    o = o || {};
+    const key = o.key == null ? 0.5 : o.key;
+    K.put(pk[0], pk[1], pk[2], a[0], a[1], a[2], key, o.fa || 0, (o.spark ? F_SPARK : 0) | (o.softA ? F_SOFTK : 0) | (o.nk ? F_NK : 0) | (o.k1 ? 1 : 0), o.sk == null ? 0.03 : o.sk);
+    P.put(pp[0], pp[1], pp[2], b[0], b[1], b[2], key, o.fb || 0, T2F(type) | (o.softB ? F_SOFTP : 0), o.sp == null ? 0.03 : o.sp);
+  };
+  return { K, P, put, gs, ball, n: f => Math.round(N * f), full: () => K.n >= N };
+}
+
+// 沿曲线 cur(t) 铺一根管，取管面上 (t, th) 处的点。th = 0 朝「上」（由 up 定出），th = π/2 朝侧面；
+// r 是半径，或 [上下向的半径, 左右向的半径]
+function tubeAt(cur, t, th, r, up) {
+  const e = 1e-3, a = cur(Math.max(0, t - e)), b = cur(Math.min(1, t + e)), c = cur(t);
+  let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+  const tl = Math.hypot(tx, ty, tz) || 1;
+  tx /= tl; ty /= tl; tz /= tl;
+  up = up || [0, 1, 0];
+  let sx = up[1] * tz - up[2] * ty, sy = up[2] * tx - up[0] * tz, sz = up[0] * ty - up[1] * tx, sl = Math.hypot(sx, sy, sz);
+  if (sl < 1e-4) { sx = 1; sy = 0; sz = 0; sl = 1; }
+  sx /= sl; sy /= sl; sz /= sl;
+  const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx;
+  const cs = Math.cos(th), sn = Math.sin(th), ru = r.length ? r[0] : r, rs = r.length ? r[1] : r;
+  return [c[0] + ux * cs * ru + sx * sn * rs, c[1] + uy * cs * ru + sy * sn * rs, c[2] + uz * cs * ru + sz * sn * rs];
+}
+// 折线上按 t（0..1）取点；pts 是若干 [x, y, z]，以 Catmull-Rom 样条相连
+function splineAt(pts, t) {
+  const n = pts.length - 1, f = clamp(t, 0, 1) * n, i = Math.min(Math.floor(f), n - 1), u = f - i;
+  const p0 = pts[Math.max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, n)];
+  const out = [0, 0, 0];
+  for (let k = 0; k < 3; k++) out[k] = 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u * u * u);
+  return out;
+}
+// 值噪声（造山、造云用）
+function mkNoise2(seed) {
+  const r = mulberry(seed), G = 64, g = new Float32Array(G * G);
+  for (let i = 0; i < g.length; i++) g[i] = r();
+  const at = (x, y) => g[((y % G + G) % G) * G + ((x % G + G) % G)];
+  const n1 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); return mix(mix(at(xi, yi), at(xi + 1, yi), sx), mix(at(xi, yi + 1), at(xi + 1, yi + 1), sx), sy); };
+  // 分形：ridged 为真时取山脊状
+  return (x, y, oct, ridged) => { let s = 0, a = 0.5, f = 1, tot = 0; for (let o = 0; o < (oct || 4); o++) { let v = n1(x * f + 17.3 * o, y * f - 9.1 * o); if (ridged) v = 1 - Math.abs(2 * v - 1); s += a * v; tot += a; a *= 0.5; f *= 2.03; } return s / tot; };
+}
+
+// ── 着色器里的公共片段
+const G_KIT = `
+int ptOf(int bits){ return ((bits >> 1) & 1) + 2*((bits >> 6) & 1) + 4*((bits >> 7) & 1); }
+vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); }
+vec3 rotX(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, p.y*c - p.z*s, p.y*s + p.z*c); }
+vec3 rotZ(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.y*s, p.x*s + p.y*c, p.z); }
+float ease5(float p){ return p*p*p*(p*(p*6.0 - 15.0) + 10.0); }
+`;
+// 开场：自四散的微光里向 c 聚拢（c 是一个 vec3 表达式）
+const gIntro = (c, spread) => `
+void introWarp(inout vec3 W, inout float br){
+  float ip = clamp(uIntro*1.5 - aR.x*0.5, 0.0, 1.0);
+  float ie = 1.0 - ppow(1.0 - ip, 3.0);
+  if (ie < 0.9995){
+    float k = 1.0 - ie;
+    W = ${c} + (W - ${c})*(1.0 + k*1.2) + (h3(uint(gl_VertexID)) - 0.5)*k*${spread.toFixed(1)};
+    br *= ie*ie;
+  }
+}`;
+// 尾迹：自主体上散落的微光。riseA / riseB 是甲、乙两态里它上飘（正）或下落（负）的快慢
+const gTrail = o => `
+float trailLife(float r){ return ${(o.life || 3).toFixed(1)} + ${(o.lifeVar || 3).toFixed(1)}*r; }
+void trailPath(vec3 E, float age, float life, vec3 hr, float e, float bell, out vec3 W, out vec3 col, out float ws, out float br){
+  W = E + (hr - 0.5)*${(o.spread || 2.5).toFixed(1)}*(1.0 - exp(-age*0.8));
+  W.y += mix(${(o.riseA == null ? 0.9 : o.riseA).toFixed(2)}, ${(o.riseB == null ? -0.6 : o.riseB).toFixed(2)}, e)*age;
+  W.xz += 0.3*age*vec2(sin(age*0.9 + hr.x*20.0), cos(age*0.8 + hr.z*20.0));
+  float shed = mix(aT.z, aT.w, e);
+  float fade = smoothstep(0.0, 0.4, age)*ppow(1.0 - age/life, 1.4);
+  br = (0.2 + 0.8*hr.y*hr.y)*shed*fade*(1.0 + bell*${(o.bell == null ? 1.5 : o.bell).toFixed(1)})*smoothstep(0.5, 1.0, uIntro)*${(o.gain || 0.8).toFixed(2)};
+  col = mix(palK(aA.z), palP(aB.z), e)*0.7 + vec3(0.3);
+  ws = (0.05 + 0.09*hr.z*hr.z)*uSizeMul;
+}`;
+// 竖屏时题签与引文占去上方约二百像素、圆钮占去下方一截：算出让主体（自 y0 至 y1、半宽 hw）落在两者之间的取景。
+// 返回 { dist, ty }：镜头距离与注视点的高度；横屏时用 land = { dist, ty }
+function fitShot(aspect, tanX, tanY, y0, y1, hw, land) {
+  const a = sstep(0.6, 1.5, aspect), hpx = canvas.clientHeight || 800;
+  const f = clamp(225 / hpx, 0.18, 0.36), fit = 2 * (0.84 - f) * tanY, k = 1 - 2 * f;
+  const dp = Math.max(hw / tanX, (y1 - y0) / fit);
+  const dist = mix(dp, land.dist, a);
+  return { dist, ty: mix(y1 - dist * tanY * k, land.ty, a), a };
+}
+
+const MOON = [0, 0.225, -0.974];
+// ───────────────────────── O lírio ─────────────────────────
+// Estado A: um lírio Stargazer todo aberto, feito de poeira estelar, pairando sobre o mar.
+// Estado B: a flor se desmancha das pontas para a garganta e a mesma poeira forma a constelação de Aquário.
+// Cada grão de pétala guarda só (s, w, k): posição ao longo da pétala, posição na largura, número da pétala.
+// A forma da pétala é calculada no shader.
+const LILY = { C: [0, 30, 0], L: 21, chart: [1.2, 76, -6], hw: 22, hh: 12 };
+
+const G_LILY = `
+uniform float uMT0, uMDir, uTime;
+const float DM = 9.0;
+const float LL = ${LILY.L.toFixed(1)};
+const vec3 FC = vec3(${LILY.C.map(x => x.toFixed(1)).join(', ')});
+float morphAt(float T){ float s = clamp((T - uMT0)/DM, 0.0, 1.0); return uMDir > 0.0 ? s : 1.0 - s; }
+float openOf(float T, float k){ return 1.0 + 0.022*sin(T*0.55 + k*0.7); }
+// nervura central: altura, raio e ângulo em relação ao eixo da flor
+vec3 midrib(float s, float o, float outer){
+  float a0 = mix(0.05, 0.34, o), a1 = mix(0.16, 1.12 + 0.10*outer, o), a2 = mix(-0.35, 2.30 + 0.22*outer, o);
+  float s1 = 0.46, u1 = min(s, s1)*LL, b1 = (a1 - a0)/(s1*LL);
+  vec2 p = bendArc(u1, 0.0, a0, b1);
+  float ang = a0 + b1*u1;
+  if (s > s1){
+    float u2 = (s - s1)*LL, b2 = (a2 - a1)/((1.0 - s1)*LL);
+    p += bendArc(u2, 0.0, a1, b2); ang = a1 + b2*u2;
+  }
+  return vec3(p.x, p.y + 0.9, ang);
+}
+float halfW(float s, float outer){
+  return mix(5.5, 3.9, outer)*(ppow(s, 0.85)*ppow(1.0 - s, 0.98)/0.282 + 0.26*sqr(sqr(1.0 - s)));
+}
+vec3 tepal(float s, float w, float k, float o, float T){
+  float outer = mod(k, 2.0);
+  vec3 q = midrib(s, o, outer);
+  float ph = k*1.04719755 + 0.10*sin(k*4.1), ca = cos(q.z), sa = sin(q.z);
+  vec3 er = vec3(cos(ph), 0.0, sin(ph)), et = vec3(-sin(ph), 0.0, cos(ph));
+  vec3 n = vec3(0.0, sa, 0.0) - er*ca;                        // face de dentro
+  float hw = halfW(s, outer), x = w*hw;
+  float kp = min(0.92/(q.y + 0.7), 1.35/max(hw, 0.4));
+  vec3 p = vec3(0.0, q.x, 0.0) + er*q.y + et*(sin(kp*x)/kp) + n*((1.0 - cos(kp*x))/kp);
+  float bell = sin(3.14159265*clamp(s, 0.0, 1.0)), aw = abs(w);
+  p -= n*(0.55*exp(-sqr(w/0.17))*bell + 0.42*outer);          // sulco central; as de fora ficam atrás
+  float sg = w < 0.0 ? 1.7 : 0.0;
+  p += n*(mix(0.10, 1.0, smoothstep(0.2, 0.9, o))*aw*aw*aw*bell*(0.62*sin(s*27.0 + k*2.3 + sg) + 0.36*sin(s*49.0 + k*5.1 + sg*2.0)));       // borda ondulada
+  p += et*(1.5*s*s*sin(k*2.4 + 0.6));
+  p += n*(s*s*0.38*sin(T*0.9 + k*1.7 + w));                   // respira
+  return p;
+}
+vec3 lilyXf(vec3 p, float T, float m){
+  p.y -= 6.0;
+  p = rotY(p, 0.42 + 0.05*sin(T*0.31));
+  p = rotX(p, 0.98 + 0.03*sin(T*0.43));
+  p = rotY(p, 0.10 + 0.05*sin(T*0.23));
+  return p;
+}
+vec3 lilyPos(vec3 p, float T, float m){ return FC + lilyXf(p, T, m) + vec3(0.0, 0.7*sin(T*0.5), 0.0); }
+// o caule: sai da base da flor, na direção do eixo dela, e desce em curva até o mar. t: 0 na flor, 1 dentro d'água
+vec3 stalk(float t, float th, float T, float m, out vec3 n){
+  vec3 o = lilyPos(vec3(0.0), T, m), ax = lilyPos(vec3(0.0, 1.0, 0.0), T, m) - o;
+  vec3 a = o + ax*0.9, b = o - ax*9.0, c = vec3(10.5 + 0.5*sin(T*0.37), 11.0, -8.0), d = vec3(4.5, -5.0, -5.0);
+  float u = 1.0 - t;
+  vec3 p = a*u*u*u + b*3.0*u*u*t + c*3.0*u*t*t + d*t*t*t;
+  vec3 tg = normalize((b - a)*u*u + (c - b)*2.0*u*t + (d - c)*t*t);
+  vec3 sd = normalize(cross(tg, vec3(0.0, 0.25, 1.0))), up = cross(sd, tg);
+  n = sd*cos(th) + up*sin(th);
+  return p + n*(0.66 + 0.10*t + 0.75*exp(-t*17.0));             // engrossa onde encontra a flor
+}
+vec3 stalkCol(float t, float th){
+  vec3 c = mix(vec3(0.40, 0.86, 0.26), vec3(0.16, 0.58, 0.20), smoothstep(0.0, 0.5, t));
+  return mix(c, vec3(0.62, 0.20, 0.24), 0.30*smoothstep(0.55, 1.0, sin(th*3.0 + t*9.0)));
+}
+// as cores do Stargazer: carmim no centro, rosa vivo, margem branca, garganta esverdeada
+vec3 tepalCol(float s, float w, float k, float back){
+  float a = abs(w) + 0.045*sin(s*37.0 + k*2.0);
+  vec3 c = mix(vec3(0.80, 0.015, 0.15), vec3(1.00, 0.10, 0.36), smoothstep(0.08, 0.50, a));
+  c = mix(c, vec3(1.00, 0.40, 0.58), smoothstep(0.46, 0.74, a));
+  c = mix(c, vec3(1.00, 0.88, 0.90), smoothstep(0.70, 0.93, a));
+  c = mix(c, vec3(1.00, 0.52, 0.66), 0.65*smoothstep(0.72, 1.0, s));
+  c = mix(c, vec3(0.96, 0.80, 0.74), 0.75*(1.0 - smoothstep(0.05, 0.22, s)));
+  c = mix(c, vec3(0.42, 0.95, 0.34), (1.0 - smoothstep(0.10, 0.27, s))*exp(-sqr(w/0.22)));
+  vec3 b = mix(vec3(1.00, 0.46, 0.60), vec3(0.72, 0.86, 0.50), 0.7*exp(-sqr(w/0.12))*(1.0 - 0.6*s));
+  return mix(c, b, back*0.82);
+}
+`;
+
+// O corpo das pétalas: película escura e aveludada que dá volume e esconde o que está atrás. O brilho vem da poeira
+const VS_PETAL = HEAD + G_COMMON + G_KIT + G_LILY + `
+layout(location=0) in vec3 aG;
+uniform mat4 uVP;
+out vec3 vN, vW, vS;
+void main(){
+  float m = morphAt(uTime), o = openOf(uTime, aG.z);
+  if (aG.z > 5.5){
+    vW = stalk(aG.x, aG.y*3.14159265, uTime, m, vN); vS = aG;
+    gl_Position = uVP*vec4(vW, 1.0);
+    return;
+  }
+  float s = clamp(aG.x, 0.001, 0.995);
+  vec3 p = tepal(s, aG.y, aG.z, o, uTime);
+  vec3 ds = tepal(s + 0.004, aG.y, aG.z, o, uTime) - p, dw = tepal(s, aG.y + 0.02, aG.z, o, uTime) - p;
+  vN = lilyXf(cross(dw, ds), uTime, m) - lilyXf(vec3(0.0), uTime, m);
+  vW = lilyPos(p, uTime, m); vS = aG;
+  gl_Position = uVP*vec4(vW, 1.0);
+}`;
+const FS_PETAL = HEAD + G_COMMON + G_KIT + G_LILY + `
+in vec3 vN, vW, vS; out vec4 o;
+uniform vec3 uCamPos, uKey; uniform float uFade; uniform sampler2D uNoise;
+void main(){
+  bool stk = vS.z > 5.5;
+  if (stk && vW.y < 0.0) discard;
+  float gone = morphAt(uTime) - 0.05 - 0.40*(0.85*(stk ? 0.4 + 0.6*vS.x : 1.0 - vS.x) + 0.15*texture(uNoise, vec2(vS.x*3.0 + vS.z*0.31, vS.y*1.4)).a);
+  if (gone > 0.03) discard;
+  vec3 V = normalize(uCamPos - vW), n = normalize(vN);
+  float f = dot(n, V), back = f < 0.0 ? 1.0 : 0.0;
+  if (back > 0.5) n = -n;
+  if (stk){
+    float I = 0.035 + 0.17*max(dot(n, uKey), 0.0) + 0.10*ppow(1.0 - abs(f), 3.0);
+    I *= (0.75 + 0.35*cos(vS.y*38.0))*mix(0.35, 1.0, smoothstep(0.02, 0.22, vS.x));
+    o = vec4(PENC(stalkCol(vS.x, vS.y*3.14159265)*I)*uFade, uFade);
+    return;
+  }
+  float s = vS.x, w = vS.y;
+  vec3 c = tepalCol(s, w, vS.z, back);
+  // nervuras finas correndo da base à ponta, e o grão da seda
+  float v = 0.5 + 0.5*cos(w*46.0 + 1.6*sin(s*5.0 + vS.z));
+  float gr = texture(uNoise, vec2(s*1.6 + vS.z*0.17, w*0.75)).a;
+  float dif = max(dot(n, uKey), 0.0), thru = max(-dot(n, uKey), 0.0);
+  float rim = ppow(1.0 - abs(f), 3.0);
+  float I = 0.030 + 0.150*dif + 0.050*thru + 0.10*rim;
+  I *= 1.0 + 1.1*back;
+  I *= (0.72 + 0.34*v*v)*(0.70 + 0.62*gr);
+  I *= mix(0.45, 1.0, smoothstep(0.02, 0.42, s));             // a garganta fica na sombra
+  I *= 1.0 + 1.6*smoothstep(-0.05, 0.03, gone)*step(0.001, morphAt(uTime));      // brasa na beira que se desfaz
+  o = vec4(PENC(c*I)*uFade, uFade);
+}`;
+
+// Aquário: ascensão reta (h), declinação (°), magnitude
+const AQR = [
+  ['ε', 20.795, -9.50, 3.77], ['μ', 20.878, -8.98, 4.73], ['β', 21.526, -5.57, 2.91, 'Sadalsuud'], ['α', 22.096, -0.32, 2.96, 'Sadalmelik'],
+  ['γ', 22.361, -1.39, 3.84, 'Sadachbia'], ['ζ', 22.480, -0.02, 3.65], ['η', 22.589, -0.12, 4.02], ['π', 22.421, 1.38, 4.66],
+  ['θ', 22.281, -7.78, 4.16], ['λ', 22.877, -7.58, 3.74], ['φ', 23.239, -6.05, 4.22], ['ψ1', 23.265, -9.09, 4.21], ['ψ3', 23.316, -9.61, 4.98],
+  ['τ2', 22.827, -13.59, 4.01], ['δ', 22.911, -15.82, 3.27, 'Skat'], ['88', 23.157, -21.17, 3.66], ['98', 23.383, -20.10, 3.97], ['ι', 22.107, -13.87, 4.27]
+];
+const AQR_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [5, 7], [3, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 16], [16, 15], [9, 13], [13, 14], [14, 15], [2, 17]];
+const AQR_MAP = (() => {
+  // projeção gnomônica, norte para cima e leste à esquerda, como se vê no céu; um grau = uma unidade
+  const rad = Math.PI / 180, R0 = 22.2, D0r = -9.5 * rad;
+  const pj = (ra, de) => { const a = (ra - R0) * 15 * rad, d = de * rad, c = Math.sin(D0r) * Math.sin(d) + Math.cos(D0r) * Math.cos(d) * Math.cos(a); return [-Math.cos(d) * Math.sin(a) / c / rad, (Math.cos(D0r) * Math.sin(d) - Math.sin(D0r) * Math.cos(d) * Math.cos(a)) / c / rad]; };
+  const p = AQR.map(s => pj(s[1], s[2])), us = p.map(q => q[0]), vs = p.map(q => q[1]);
+  const cu = (Math.min(...us) + Math.max(...us)) / 2, cv = (Math.min(...vs) + Math.max(...vs)) / 2;
+  LILY.hw = (Math.max(...us) - Math.min(...us)) / 2; LILY.hh = (Math.max(...vs) - Math.min(...vs)) / 2;
+  return AQR.map((s, i) => ({ u: p[i][0] - cu, v: p[i][1] - cv, d: 2.4 * Math.sin(i * 2.7), fn: clamp((5.1 - s[3]) / 2.2, 0.05, 1), name: s[4] }));
+})();
+
+// tipos: 1 grão de pétala que vira a constelação · 2 filetes e pistilo · 3 anteras e estigma · 4 poeira ao redor · 5 caule
+function buildLily(N, rnd) {
+  const kit = mkKit(N, rnd), { put, gs, ball, n } = kit;
+  const wts = [1.25, 0.85, 1.25, 0.85, 1.25, 0.85], wsum = 6.3;
+  const pickK = () => { let r = rnd() * wsum, k = 0; while (k < 5 && (r -= wts[k]) > 0) k++; return k; };
+  const wid = s => Math.pow(s, 0.85) * Math.pow(1 - s, 0.98) / 0.282 + 0.26 * Math.pow(1 - s, 4);
+  const pickS = () => { for (;;) { const s = rnd(); if (rnd() < 0.10 + 0.9 * wid(s) / 1.02) return s; } };
+  // pintas (papilas) do Stargazer
+  const spots = [];
+  for (let k = 0; k < 6; k++) { const L = []; for (let g = 0; g < 900 && L.length < 62; g++) { const s = 0.17 + 0.47 * rnd(), w = (rnd() * 2 - 1) * 0.66 * (1 - 0.55 * Math.abs(s - 0.36)); if (L.every(q => Math.hypot((q[0] - s) * 21, (q[1] - w) * 5) > 0.72)) L.push([s, w]); } spots.push(L); }
+  const inSpot = (k, s, w) => spots[k].some(q => Math.hypot((q[0] - s) * 21, (q[1] - w) * 5 * wid(s)) < 0.40);
+  // um grão qualquer da superfície; devolve [K, aparência, opções]
+  const petal = () => {
+    const k = pickK(), z = rnd(), outSide = rnd() < 0.42;
+    let s = pickS(), w = rnd() * 2 - 1, a, spark = false, shed = 0.02;
+    if (z < 0.44) {                                            // superfície
+      if (!outSide && inSpot(k, s, w)) { s = pickS(); w = rnd() * 2 - 1; if (inSpot(k, s, w)) w = Math.sign(w) * 0.8; }
+      a = [0.15 + 0.09 * rnd() * rnd(), 0.18 + 0.60 * Math.pow(rnd(), 2.2), 0.06 * rnd()];
+    } else if (z < 0.72) {                                     // nervuras
+      const i = Math.floor(rnd() * 15) - 7; w = clamp(i / 7.6 + 0.035 * Math.sin(s * 5 + k) + gs() * 0.008, -1, 1); if (inSpot(k, s, w)) s = 0.66 + 0.3 * rnd();
+      a = [0.13 + 0.04 * rnd(), 0.40 + 0.45 * rnd() * rnd(), 0.10 + 0.10 * rnd()];
+    } else if (z < 0.77) {                                     // nervura central
+      w = gs() * 0.02; a = [0.13, 0.55 + 0.35 * rnd(), 0.22];
+    } else if (z < 0.92) {                                     // borda branca, ondulada
+      const e = Math.pow(rnd(), 2) * 0.09; w = (rnd() < 0.5 ? -1 : 1) * (1 - e); s = Math.pow(rnd(), 0.8);
+      a = [0.13 + 0.06 * rnd(), 0.62 + 0.38 * rnd(), 0.55]; spark = rnd() < 0.16; shed = 0.35;
+    } else {                                                   // pintas
+      const q = spots[k][Math.floor(rnd() * spots[k].length)];
+      s = clamp(q[0] + gs() * 0.0035, 0, 1); w = clamp(q[1] + gs() * 0.012, -1, 1);
+      return [[s, w, k], [0.15, 0.85 + 0.15 * rnd(), 1], { key: rnd(), fa: 0.2, fb: 0.2 }];
+    }
+    const side = outSide ? 1 : 0;
+    return [[s, w, k], a, { key: rnd(), fa: side, fb: side, spark, sk: shed, sp: shed }];
+  };
+
+  // ── filetes (0–5) e pistilo (6): K = (t, ângulo no tubo, id)
+  for (let i = 0, m = n(0.055); i < m; i++) {
+    const id = rnd() < 0.27 ? 6 : Math.floor(rnd() * 6), t = rnd(), th = rnd() * TAU, a = [0.12 + 0.03 * rnd(), 0.34 + 0.4 * rnd() * rnd(), id === 6 ? 0.30 : 0.22];
+    put([t, th, id], [t, th, id], 2, a, a, { key: rnd() });
+  }
+  // ── anteras ferrugem (0–5) e estigma de três lobos (6): P = posição local, K.z = id
+  for (let i = 0, m = n(0.055); i < m; i++) {
+    const id = rnd() < 0.20 ? 6 : Math.floor(rnd() * 6), b = ball();
+    let q;
+    if (id === 6) { const th = Math.atan2(b[2], b[0]), lob = 0.72 + 0.34 * Math.cos(3 * th); q = [b[0] * 0.95 * lob, b[1] * 0.42, b[2] * 0.95 * lob]; }
+    else { const x = rnd() * 2 - 1, r = Math.sqrt(1 - x * x * 0.92), th = rnd() * TAU; q = [x * 1.75, Math.cos(th) * 0.27 * r + 0.16 * x * x, Math.sin(th) * 0.31 * r]; }
+    const a = [0.13 + 0.05 * rnd(), 0.16 + 0.70 * Math.pow(rnd(), 2.5), id === 6 ? 0.52 : 0.72 + 0.1 * rnd()];
+    put([q[0], q[1], id + 0.001], [q[2], 0, 0], 3, a, a, { key: rnd(), spark: rnd() < 0.12, sk: 0.35, sp: 0.6 });
+  }
+
+  // ── a constelação: nasce dos grãos das pétalas
+  const M = AQR_MAP, star = (u, v, d, b, o) => { const g = petal(); put(g[0], [u, v, d], 1, [g[1][0], g[1][1], g[1][2]], b, Object.assign({}, g[2], { fb: 0, sp: 0.03 }, o, { key: 1 - g[0][0] })); };
+  const wt = M.map(s => 0.35 + s.fn), ws = wt.reduce((a, b) => a + b, 0), nS = n(0.20);
+  M.forEach((s, i) => {
+    const c = Math.round(nS * wt[i] / ws), key = clamp(0.5 - 0.4 * s.u / LILY.hw, 0, 1);
+    for (let j = 0; j < c; j++) {
+      const q = j / c, f = s.fn, hue = 0.90 + 0.04 * rnd();
+      if (q < 0.34) { const g = 0.05 + 0.13 * f; star(s.u + gs() * g, s.v + gs() * g, s.d, [0.14 + 0.20 * f * rnd(), 0.5 + 0.4 * rnd(), hue], { key, spark: rnd() < 0.3, sp: 0.4 }); }
+      else if (q < 0.86) { const g = 0.45 + 0.95 * f; star(s.u + gs() * g, s.v + gs() * g, s.d, [0.12, 0.12 + 0.3 * rnd() * rnd(), hue], { key }); }
+      else if (q < 0.965) { const arm = j & 3, t = Math.pow(rnd(), 1.8), L = (1.0 + 3.6 * f * f) * t; star(s.u + (arm < 2 ? (arm ? L : -L) : gs() * 0.02), s.v + (arm > 1 ? (arm === 2 ? L : -L) : gs() * 0.02), s.d, [0.12, 0.9 * Math.pow(1 - t, 1.3), hue], { key }); }
+      else star(s.u, s.v, s.d, [0.28 + 0.32 * f, 0.10 + 0.14 * f, hue], { key, softB: true });
+    }
+  });
+  const len = AQR_LINES.map(([a, b]) => Math.hypot(M[a].u - M[b].u, M[a].v - M[b].v)), tot = len.reduce((a, b) => a + b, 0), nL = n(0.12);
+  AQR_LINES.forEach(([a, b], q) => {
+    const A = M[a], B = M[b], g0 = Math.min(0.3, 0.5 / len[q]);
+    for (let j = 0, c = Math.round(nL * len[q] / tot); j < c; j++) { const t = mix(g0, 1 - g0, rnd()); star(mix(A.u, B.u, t) + gs() * 0.022, mix(A.v, B.v, t) + gs() * 0.022, mix(A.d, B.d, t), [0.12, 0.26 + 0.22 * rnd(), 0.93], { key: clamp(0.5 - 0.4 * mix(A.u, B.u, t) / LILY.hw, 0, 1) }); }
+  });
+  // véu de poeira fina ao longo das linhas
+  for (let i = 0, m = n(0.20); i < m; i++) { let z = rnd() * tot, q = 0; while (q < len.length - 1 && (z -= len[q]) > 0) q++; const A = M[AQR_LINES[q][0]], B = M[AQR_LINES[q][1]], t = rnd(), g = gs(), h = gs(); star(mix(A.u, B.u, t) + g * 0.75, mix(A.v, B.v, t) + h * 0.75, mix(A.d, B.d, t) + gs(), [0.12 + 0.06 * rnd(), 0.05 + 0.40 * Math.pow(rnd(), 4), 0.92 + 0.08 * rnd()], { spark: rnd() < 0.05 }); }
+  // a água derramada do jarro: um rio de poeira fina descendo da jarra (γ ζ η π) até o sul
+  const river = [M[5], M[9], M[11], M[16], M[15]].map(s => [s.u, s.v, s.d]);
+  for (let i = 0, m = n(0.17); i < m; i++) { const t = rnd(), p = splineAt(river, t), w = 0.5 + 2.0 * t, g = gs(); star(p[0] + g * w, p[1] + gs() * w * 0.6, p[2] + gs() * 1.5, [0.15 + 0.08 * rnd(), (0.10 + 0.6 * Math.pow(rnd(), 3)) * Math.exp(-g * g * 0.35), 0.93 + 0.07 * rnd()], { key: 0.3 + 0.7 * t, spark: rnd() < 0.08 }); }
+  for (let i = 0, m = n(0.08); i < m; i++) star(gs() * 15, gs() * 8.5, gs() * 5, [0.12 + 0.12 * rnd() * rnd(), 0.08 + 0.7 * Math.pow(rnd(), 5), 0.9 + 0.1 * rnd()], { key: rnd(), spark: rnd() < 0.2 });
+
+  // ── caule: K = (t, ângulo)
+  for (let i = 0, m = n(0.06); i < m; i++) {
+    const t = Math.pow(rnd(), 0.9), z = rnd(), vein = z < 0.45;
+    let th = rnd() * TAU; if (vein) th = (Math.floor(rnd() * 12) + gs() * 0.05) / 12 * TAU;
+    put([t, th, 0], [gs() * 15, gs() * 8.5, gs() * 5], 5, vein ? [0.13, 0.40 + 0.40 * rnd(), 0.16] : [0.13 + 0.07 * rnd() * rnd(), 0.20 + 0.5 * Math.pow(rnd(), 2.2), 0.08 * rnd()],
+      [0.12 + 0.12 * rnd() * rnd(), 0.08 + 0.7 * Math.pow(rnd(), 5), 0.9 + 0.1 * rnd()], { key: 0.4 + 0.6 * t, spark: rnd() < 0.06 });
+  }
+  // ── poeira em volta
+  while (!kit.full()) {
+    const b = ball(), r = 9 + 22 * Math.pow(rnd(), 0.8), c = ball(), r2 = 15 + 22 * Math.pow(rnd(), 0.8), h = 0.60 + 0.35 * rnd();
+    put([b[0] * r, b[1] * r * 0.8, b[2] * r], [c[0] * r2, c[1] * r2 * 0.6, c[2] * r2], 4, [0.11 + 0.07 * rnd(), 0.10 + 0.5 * Math.pow(rnd(), 3), h], [0.11 + 0.07 * rnd(), 0.10 + 0.5 * Math.pow(rnd(), 3), h], { key: rnd(), spark: true, sk: 0.05, sp: 0.05 });
+  }
+  return kit;
+}
+
+const BOW = { gather: 0, pull: 0, t0: -1, done: FROZEN };
+const CH_LILY = {
+  id: 'lirio', dm: 9.0, pa: 60.0, v: [0, 0], az0: 0, swing: 0, introLen: 6.0, size: 1.0, body: null,
+  glsl: G_KIT + G_LILY.replace('uniform float uMT0, uMDir, uTime;', 'uniform float uMT0, uMDir;') + `
+uniform vec3 uChart;                                          // escala, altura e profundidade da constelação
+vec3 gN = vec3(0.0), gPal = vec3(1.0);
+float gSide = 0.0; int gPt = 0;
+// filete ou estilete: x ao longo do eixo da flor, y para fora
+vec2 stem(float t, float o, float id){
+  float len = id > 5.5 ? 17.2 : 14.2 + 0.9*sin(id*2.2);
+  float a = id > 5.5 ? 0.02 : mix(0.02, 0.20, o), b = (id > 5.5 ? mix(0.10, 0.34, o) : mix(0.10, 0.62, o))/len;
+  return bendArc(t*len, 0.0, a, b) + vec2(0.0, id > 5.5 ? 0.0 : 0.55);
+}
+vec3 stemPt(float t, float id, float o, float T){
+  vec2 q = stem(t, o, id);
+  float ph = id*1.04719755 + 0.52 + 0.12*sin(id*3.0);
+  q.y += t*t*0.30*sin(T*0.8 + id*1.9);
+  return vec3(cos(ph)*q.y, q.x, sin(ph)*q.y);
+}
+vec3 creatureWorld(vec3 K, vec3 P, vec4 A, vec4 B, vec4 R, float T, out float e, out float bell){
+  int pt = ptOf(int(R.w*255.0 + 0.5)); gPt = pt;
+  float m = morphAt(T);
+  e = m*m*(3.0 - 2.0*m); bell = 0.0;
+  if (pt == 4) return mix(FC + rotY(K, T*0.05 + 0.3*sin(T*0.1 + R.x*6.28)), vec3(0.0, uChart.y, uChart.z) + rotY(P, T*0.06)*1.3, e) + vec3(0.0, 1.2*sin(T*0.3 + R.y*40.0), 0.0);
+  if (pt == 2 || pt == 3){
+    float id = floor(K.z + 0.01), o = openOf(T, 0.0);
+    vec3 q;
+    if (pt == 2){
+      q = stemPt(K.x, id, o, T);
+      float r = id > 5.5 ? 0.30 : 0.20;
+      q += vec3(cos(K.y), 0.0, sin(K.y))*r*(1.0 - 0.35*K.x);
+    } else {
+      vec3 c = stemPt(1.0, id, o, T), ax = normalize(c - stemPt(0.93, id, o, T));
+      vec3 tg = normalize(cross(ax, vec3(0.13, 0.31, 0.94))), bn = cross(tg, ax);
+      if (id < 5.5){ float ph = id*1.04719755 + 0.52; tg = normalize(vec3(-sin(ph), 0.35*sin(id*1.7), cos(ph))); bn = normalize(cross(tg, ax)); }
+      q = c + tg*K.x + ax*K.y + bn*P.x;
+    }
+    // estames e pistilo são os últimos a se desfazer
+    float z = clamp((m - 0.30 - 0.18*R.y)/0.45, 0.0, 1.0);
+    e = ease5(z); bell = sin(3.14159265*z);
+    vec3 a = lilyPos(q, T, m), b = vec3(0.0, uChart.y, uChart.z) + vec3((R.x - 0.5)*30.0, (R.y - 0.5)*18.0, (R.z - 0.5)*8.0);
+    vec3 W = mix(a, b, e);
+    float an = bell*(1.0 + 1.4*R.x), c = cos(an), sn = sin(an);
+    W.xz = vec2(W.x*c - W.z*sn, W.x*sn + W.z*c);
+    return W;
+  }
+  vec3 wk;
+  if (pt == 5){
+    gSide = 1.0; gPal = stalkCol(K.x, K.y);
+    wk = stalk(K.x, K.y, T, m, gN); wk += gN*(0.08 + 0.08*R.x);
+  } else {
+    // grão de pétala
+    float o = openOf(T, K.z), s = clamp(K.x, 0.002, 0.99);
+    vec3 p = tepal(s, K.y, K.z, o, T);
+    gSide = A.w > 0.6 ? -1.0 : 1.0;
+    gPal = tepalCol(K.x, K.y, K.z, gSide < 0.0 ? 1.0 : 0.0);
+    if (pt == 0 && A.w > 0.1 && A.w < 0.5) gPal = vec3(0.70, 0.0, 0.06);      // pinta
+    vec3 ds = tepal(s + 0.006, K.y, K.z, o, T) - p, dw = tepal(s, K.y + 0.03, K.z, o, T) - p;
+    vec3 n = normalize(cross(dw, ds) + vec3(1e-6));
+    gN = lilyXf(n, T, m) - lilyXf(vec3(0.0), T, m);
+    float lift = 0.10 + (A.w > 0.1 && A.w < 0.5 ? 0.16 : 0.10*R.x);
+    wk = lilyPos(p + n*(gSide*lift), T, m);
+  }
+  // o grão deixa a pétala, sobe em espiral e chega ao seu lugar no céu
+  float q = clamp((m - 0.05 - 0.40*R.z)/0.52, 0.0, 1.0);
+  e = ease5(q); bell = sin(3.14159265*q);
+  vec3 CC = vec3(0.0, uChart.y, uChart.z), wp;
+  wp = CC + vec3(P.xy*uChart.x, P.z);
+  vec3 W = mix(wk, wp, e);
+  float ang = bell*(1.0 + 1.5*R.x), c = cos(ang), sn = sin(ang);
+  W.xz = vec2(W.x*c - W.z*sn, W.x*sn + W.z*c)*(1.0 + 0.10*bell);
+  return W;
+}
+vec3 ramp(float h){                                            // tudo o que não é pétala
+  if (h < 0.42) return mix(vec3(0.42, 0.95, 0.40), vec3(0.85, 1.00, 0.66), h/0.42);           // filetes e estilete
+  if (h < 0.58) return vec3(0.72, 0.16, 0.42);                                                 // estigma
+  if (h < 0.84) return mix(vec3(1.00, 0.56, 0.40), vec3(1.00, 0.24, 0.05), clamp((h - 0.60)/0.16, 0.0, 1.0));   // pólen e anteras
+  return mix(vec3(1.00, 0.95, 0.88), vec3(0.58, 0.78, 1.00), clamp((h - 0.88)/0.10, 0.0, 1.0));                  // estrelas
+}
+vec3 palK(float h){ return gPt == 0 || gPt == 1 || gPt == 5 ? mix(gPal, vec3(1.0, 0.94, 0.95), h < 0.95 ? h : 0.0) : ramp(h); }
+vec3 palP(float h){ return gPt == 0 ? palK(h) : ramp(h); }
+#ifndef TRAIL
+void surface(vec3 W, float e, float bell, int bits, float spark, inout float sz, inout float br, inout vec3 col){
+  if (gPt == 2 || gPt == 3) br *= 1.0 - 0.93*smoothstep(0.5, 1.0, e);
+  if (gPt == 1 || gPt == 5){
+    if ((bits & 8) != 0){ float ar = smoothstep(0.86, 1.0, e); sz *= mix(0.2, 1.0, ar); br *= mix(0.2, 1.0, ar); }
+    br *= 1.0 + 0.7*bell; col = mix(col, vec3(1.0, 0.86, 0.90), bell*0.35);
+  }
+  if (gPt == 0 || ((gPt == 1 || gPt == 5) && e < 0.5)){
+    vec3 V = normalize(uCamPos - W);
+    float f = dot(gN, V)*gSide, dif = max(dot(gN*gSide, uKey), 0.0);
+    float k = smoothstep(-0.05, 0.12, f)*(0.95 + 1.7*dif + 0.55*ppow(1.0 - abs(f), 3.0));
+    k *= mix(0.40, 1.0, smoothstep(0.02, 0.42, aK.x));
+    if (gSide < 0.0) k *= 1.9;                                  // o avesso: mais claro, para a flor fechada não ficar escura
+    float sh = textureLod(uNoise, vec2(aK.x*0.55 - uTime*0.018 + aK.z*0.19, aK.y*0.22), 0.0).a;     // brilho que corre pela pétala
+    k *= 0.70 + 0.95*smoothstep(0.42, 0.70, sh);
+    br *= mix(k, 1.0, smoothstep(0.0, 0.5, gPt == 0 ? 0.0 : e));
+  }
+}
+// Abertura: a fita do presente. Uma fita só: ponta, nó, alça, nó, alça, nó, ponta. Ao puxar, as alças encolhem e as pontas crescem
+uniform vec3 uBow;                                            // reunir, puxar, tempo
+const vec3 BC = vec3(0.0, 31.0, 0.0);
+vec3 ribbon(float u, float v, out float front, out float pin){
+  float sd = u < 0.0 ? -1.0 : 1.0, T = uBow.z;
+  float pull = clamp(uBow.y*1.35 - (sd > 0.0 ? 0.35 : 0.0), 0.0, 1.0);
+  float P = 23.0*(1.0 - pull) + 0.001, d = abs(u)*(37.0 - 2.6*(1.0 - abs(v)));
+  if (d < P){
+    float f = d/P, sn = sin(3.14159265*f), A = P*0.50;
+    float x = 0.7 + A*ppow(sn, 0.9), z = A*0.36*sin(6.2831853*f);
+    float hw = mix(1.0, 5.0*sqrt(P/23.0), ppow(sn, 0.8));
+    front = smoothstep(-0.4, 0.4, z); pin = 1.0 - sn;
+    return vec3(sd*x, hw*v + x*0.26 - z*0.40 + 0.25*sin(T*0.9 + x*0.2), z);
+  }
+  float q = d - P, g = smoothstep(0.0, 9.0, q), hw = mix(0.9, 2.3, g);
+  vec2 dir = normalize(vec2(mix(0.46, 0.62, pull), -0.86));
+  float wv = 1.2*sin(q*0.40 + T*0.8 + sd)*g;
+  front = 1.0; pin = 0.6*(1.0 - g);
+  return vec3(sd*(0.4 + dir.x*q + wv - dir.y*hw*v), dir.y*q + dir.x*hw*v, 1.4 + 1.5*sin(q*0.33 - T*0.7)*g);
+}
+void introWarp(inout vec3 W, inout float br, inout vec3 col, inout float sz){
+  if (gPt == 4){ br *= uBow.x; return; }
+  float ie = ease5(clamp(uIntro*1.5 - aR.x*0.5, 0.0, 1.0));
+  if (ie > 0.9995) return;
+  uint id = uint(gl_VertexID);
+  vec3 h = h3(id), j = h3(id + 7919u) - 0.5;
+  float u = h.x*2.0 - 1.0, v = h.y*2.0 - 1.0, front, pin, b;
+  bool edge = h.z < 0.20;
+  if (edge) v = (v < 0.0 ? -1.0 : 1.0)*(1.0 - 0.07*h.z/0.20);
+  vec3 B, c = vec3(1.00, 0.035, 0.10);
+  if (h.z > 0.955){                                           // o nó
+    float un = smoothstep(0.45, 0.95, uBow.y);
+    B = vec3(u*2.1*(1.0 - 0.18*v*v), v*2.7, 2.6 - 0.9*u*u) + j*un*9.0;
+    b = 0.22 + 0.50*sqr(0.5 + 0.5*cos(u*7.0)) + 0.4*smoothstep(0.86, 0.97, abs(v));
+    if (abs(v) > 0.88) c = vec3(1.0, 0.66, 0.26);
+  } else {
+    B = ribbon(u, v, front, pin);
+    float fold = 0.5 + 0.5*cos(v*10.0 + 0.8*sin(u*9.0)), sheen = ppow(0.5 + 0.5*cos(v*2.4 + abs(u)*15.0 - 0.5), 3.0);     // pregas junto ao nó e brilho de cetim
+    b = (0.13 + 0.62*sheen + 0.10*h.z)*mix(1.0, 0.20 + 1.1*fold*fold, 0.75*pin);
+    c = mix(c, vec3(1.0, 0.45, 0.48), 0.55*sheen);
+    if (edge){ b = 0.85; c = vec3(1.0, 0.66, 0.26); }
+    b *= mix(0.26, 1.0, front);
+  }
+  float k = 1.0 - ease5(clamp(uBow.x*1.4 - aR.y*0.4, 0.0, 1.0));
+  B = BC + B + j*k*52.0; b *= 1.0 - 0.8*k; b *= smoothstep(0.0, 0.25, uBow.x);
+  float fl = 4.0*ie*(1.0 - ie), an = fl*(0.6 + 1.2*aR.y), cs = cos(an), sn = sin(an);
+  W = mix(B, W, ie);
+  W.xz = vec2(W.x*cs - W.z*sn, W.x*sn + W.z*cs);
+  W += j*fl*13.0;
+  br = mix(b, br, ie); col = mix(c, col, ie); sz = mix(0.15 + 0.06*aR.x, sz, ie);
+}
+#else
+float trailLife(float r){ return 3.5 + 3.5*r; }
+void trailPath(vec3 E, float age, float life, vec3 hr, float e, float bell, out vec3 W, out vec3 col, out float ws, out float br){
+  W = E + (hr - 0.5)*2.0*(1.0 - exp(-age*0.8));
+  W.y += mix(-0.45, gPt == 1 ? -0.7 : 0.75, e)*age;
+  W.xz += 0.35*age*vec2(sin(age*0.9 + hr.x*20.0), cos(age*0.8 + hr.z*20.0));
+  float shed = mix(aT.z, aT.w, e), fade = smoothstep(0.0, 0.4, age)*ppow(1.0 - age/life, 1.4);
+  br = (0.2 + 0.8*hr.y*hr.y)*shed*fade*(1.0 + bell*1.8)*smoothstep(0.5, 1.0, uIntro)*0.75;
+  col = mix(palK(aA.z), palP(aB.z), e)*0.75 + vec3(0.25);
+  ws = (0.05 + 0.09*hr.z*hr.z)*uSizeMul;
+}
+#endif
+`,
+  // laço: espera o toque; puxar leva 3 s e a poeira começa a virar flor antes de ele acabar
+  introAt(T, tc) {
+    if (FROZEN) { [BOW.gather, BOW.pull] = TEST.bow || [1, 1]; return TEST.intro != null ? TEST.intro : 1; }
+    BOW.gather = sstep(0.2, 3.4, tc);
+    if (BOW.t0 < 0) return 0;
+    const a = T - BOW.t0;
+    BOW.pull = sstep(0, 3.0, a);
+    const f = clamp((a - 2.2) / 3.8, 0, 1);
+    if (f >= 1 && !BOW.done) { BOW.done = true; setPhase('a'); }
+    return f;
+  },
+  build(N) {
+    const rnd = mulberry(2212), kit = buildLily(N, rnd);
+    return pairForms(N, kit.K, kit.P, rnd, { aligned: true, trailFloor: 0.006, delay: (pk, pp, d, r, kk) => clamp(kk * 0.85 + 0.15 * r(), 0, 1) });
+  },
+  uniforms(u) { gl.uniform3fv(u.uChart, LILY.chart); gl.uniform3f(u.uBow, BOW.gather, BOW.pull, clock.T % 6283); },
+  frame: () => ({ c: [0, 0, 0], f: [1, 0, 0], r: [0, 0, 1] }),
+  camera(T, m, e, aspect, tanX, tanY) {
+    const a = sstep(0.6, 1.5, aspect), sc = mix(1.16, 1.9, a);
+    LILY.chart = [sc, mix(52, 53, a), 0];
+    const dA = Math.max(20 / tanX, mix(28, 25.5, a) / tanY), dB = Math.max((LILY.hw * sc + 4) / tanX, (LILY.hh * sc + 5) / (0.62 * tanY));
+    return { tgt: [0, mix(mix(25, 26, a), mix(42, 45, a), e), 0], dist: mix(dA, dB, e), el: mix(0.10, 0.02, e), az: 0.30 * Math.sin(Math.PI * e) };
+  },
+  env(T, m, e) {
+    // a lua cheia atrás do lírio; enquanto ele se desmancha, ela se põe e o céu escurece para Aquário
+    const el = mix(mix(14, 10.5, sstep(0.6, 1.5, cam.aspect || 1)), -14, 1 - (1 - sstep(0.0, 0.75, m)) * sstep(0.05, 1, st.intro)) * Math.PI / 180, az = mix(-0.11, -0.34, sstep(0.6, 1.5, cam.aspect || 1));
+    st.moon = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)]; st.moonGain = mix(0.75, 0.0, sstep(0.1, 0.8, m));
+    st.moonCol = [1.0, 0.86, 0.92];
+    st.mw = mix(1.0, 1.5, e); st.key = v3.norm([-0.45, 0.62, 0.64]);
+    st.sea = mix(0.42, 0.16, e); st.mirror = mix(1.9, 2.5, e); st.bright = 1.0; st.aper = 0.12; st.stirK = 0.55;
+    st.starK = mix(0.8, 0.55, e);
+    st.center = LILY.C; st.glowPos = [0, mix(20, LILY.chart[1], e), 0];
+    const g = (0.45 + 0.25 * Math.sin(Math.PI * e)) * Math.max(st.intro, 0.7 * BOW.gather);
+    st.glowCol = [mix(1.0, 0.45, e) * g, mix(0.36, 0.60, e) * g, mix(0.56, 1.0, e) * g];
+    st.tintN = [1.0, 0.80, 0.88]; st.tintD = st.tintN; st.moteGain = 0.9;
+  },
+  // onde o caule toca a água, um anel de vez em quando
+  tick(T, m) {
+    if (FROZEN || !BOW.done || m > 0.1 || T < (CH_LILY.ringAt || 0)) return;
+    CH_LILY.ringAt = T + 5 + 3 * Math.random();
+    addRipple(5.7, -5.6, 0.45, 2.6);
+  },
+  pick(ro, rd, T, m) {
+    if (m < 0.5) { const h = raySeg(ro, rd, LILY.C, LILY.C); return h.d < 18 ? h.pr : null; }
+    const c = LILY.chart, w = LILY.hw * c[0], h = raySeg(ro, rd, [-w, c[1], c[2]], [w, c[1], c[2]]);
+    return h.d < LILY.hh * c[0] + 5 ? h.pr : null;
+  },
+  sound: { sea: 0.16, calls: ['rustle', 'star'] },
+  marks(box) {
+    CH_LILY.els = AQR_MAP.filter(s => s.name).map(s => { const el = document.createElement('span'); el.className = 'mark'; el.textContent = s.name; box.appendChild(el); return [el, s]; });
+  },
+  overlay(T, cs) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, vp = cam.vp, c = LILY.chart;
+    const o = sstep(0.86, 0.99, morphAt(T)) * 0.85;
+    for (const [el, s] of CH_LILY.els) {
+      const x = s.u * c[0], y = c[1] + s.v * c[0], z = c[2] + s.d, cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+      el.style.opacity = cw > 1 ? o.toFixed(3) : '0';
+      if (o < 0.004 || cw <= 1) continue;
+      const px = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / cw * 0.5 + 0.5) * w, py = (0.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / cw * 0.5) * h;
+      el.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,' + ((s.name === 'Skat' || s.name === 'Sadachbia') ? '10px' : '-26px') + ')';
+    }
+  },
+  ui: {
+    laco: { t: '', cap: 'Toque no laço' },
+    a: { t: '', cap: 'Toque duas vezes na flor', say: 'Um lírio aberto feito de poeira estelar paira sobre o mar.' },
+    b: { t: 'Aquário', cap: 'Toque duas vezes para voltar à flor', say: 'A flor se desmanchou e virou a constelação de Aquário.' }
+  }
+};
+CHAPTERS.push(CH_LILY);
+
+// malha das pétalas (corpo)
+function mkPetals() {
+  const NS = 56, NWd = 22, v = [], ix = [];
+  for (let k = 0; k < 6; k++) {
+    const b = v.length / 3;
+    for (let i = 0; i <= NS; i++) for (let j = 0; j <= NWd; j++) v.push(i / NS, j / NWd * 2 - 1, k);
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NWd; j++) { const a = b + i * (NWd + 1) + j, c = a + NWd + 1; ix.push(a, c, a + 1, a + 1, c, c + 1); }
+  }
+  {
+    const b = v.length / 3, NT2 = 72, NR = 14;                  // o tubo do caule
+    for (let i = 0; i <= NT2; i++) for (let j = 0; j <= NR; j++) v.push(i / NT2, j / NR * 2 - 1, 6);
+    for (let i = 0; i < NT2; i++) for (let j = 0; j < NR; j++) { const a = b + i * (NR + 1) + j, c = a + NR + 1; ix.push(a, c, a + 1, a + 1, c, c + 1); }
+  }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  mkVbo(new Float32Array(v)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { prog: mkProg(VS_PETAL, FS_PETAL), vao, n: ix.length };
+}
+let PETALS = null;
+function drawPetals(T) {
+  const fade = sstep(0.80, 1.0, st.intro);
+  if (fade < 0.01 || morphAt(T) > 0.52) return;
+  if (!PETALS) PETALS = mkPetals();
+  const u = PETALS.prog.u;
+  gl.useProgram(PETALS.prog.p);
+  gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1f(u.uTime, T);
+  gl.uniform1f(u.uMT0, morph.t0); gl.uniform1f(u.uMDir, morph.dir);
+  gl.uniform3fv(u.uCamPos, cam.pos); gl.uniform3fv(u.uKey, st.key); gl.uniform1f(u.uFade, fade);
+  bindTex(0, NOISE, u.uNoise);
+  gl.bindVertexArray(PETALS.vao);
+  gl.drawElements(gl.TRIANGLES, PETALS.n, gl.UNSIGNED_SHORT, 0);
+}
+
+// ───────────────────────── 场景：资源、相机、逐帧绘制 ─────────────────────────
+const N = (TEST && TEST.n) || (mobile ? 150000 : 240000);
+const NT = mobile ? 22000 : 34000;
+const TRAIL_INST = 3;
+const LOOK = Object.assign({
+  bright: 1.8, trail: 1.0, bloom: 0.17, knee: 0.8, expo: 1.0, sea: 1.0, mirror: 1.9, aur: 1.0, ca: 0.0028, grain: 0.035, aper: 0.55
+}, (TEST && TEST.look) || {});
+
+const P = {
+  noise: mkProg(VS_FULL, FS_NOISE), sky: mkProg(VS_FULL, FS_SKY), bg: mkProg(VS_FULL, FS_BG),
+  star: mkProg(VS_STAR, FS_SPRITE), met: mkProg(VS_METEOR, FS_SPRITE), aa: mkProg(VS_FULL, FS_AA),
+  mote: mkProg(VS_MOTE, FS_SPRITE), spray: mkProg(VS_SPRAY, FS_SPRITE),
+  down: mkProg(VS_FULL, FS_DOWN), up: mkProg(VS_FULL, FS_UP), copy: mkProg(VS_FULL, FS_COPY), fin: mkProg(VS_FULL, FS_FINAL)
+};
+
+// 噪声贴图只生成一次
+const NOISE = (() => {
+  const S = 512;
+  const t = mkTex(S, S, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT, gl.REPEAT);
+  const f = mkFbo(t);
+  gl.viewport(0, 0, S, S);
+  gl.useProgram(P.noise.p);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(f);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+})();
+// 随机倾角图：四个通道各是一张独立的标准正态噪声
+const FACET = (() => {
+  const S = 256, d = new Uint8Array(S * S * 4), r = mulberry(977);
+  for (let i = 0; i < d.length; i += 2) {
+    const u = Math.sqrt(-2 * Math.log(r() + 1e-9)), a = TAU * r();
+    d[i] = clamp(Math.round(128 + 42 * u * Math.cos(a)), 0, 255); d[i + 1] = clamp(Math.round(128 + 42 * u * Math.sin(a)), 0, 255);
+  }
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  return t;
+})();
+const SKY = mkRT(mobile ? 768 : 1024, mobile ? 320 : 384, gl.LINEAR, gl.REPEAT, gl.CLAMP_TO_EDGE);
+
+function mkVbo(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  return b;
+}
+// 每一卷的粒子与着色器，第一次进入时才生成
+function loadChapter(ch) {
+  if (ch.gpu) return ch.gpu;
+  const prog = mkChapterProgs(ch);
+  const data = ch.build(N);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  mkVbo(data.posK); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  mkVbo(data.posP); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  mkVbo(data.attr);
+  for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.UNSIGNED_BYTE, true, 12, i * 4); }
+  const trail = data.pickTrail(NT);
+  const vaoTr = gl.createVertexArray();
+  gl.bindVertexArray(vaoTr);
+  mkVbo(trail.tK); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  mkVbo(trail.tP); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  mkVbo(trail.tA);
+  for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.UNSIGNED_BYTE, true, 16, i * 4); }
+  gl.bindVertexArray(null);
+  ch.gpu = { prog, vao, vaoTr, nTrail: trail.n };
+  return ch.gpu;
+}
+
+const stars = buildStars(), NSTAR = stars.nUp, NSTAR_ALL = stars.n;
+const vaoStar = gl.createVertexArray();
+gl.bindVertexArray(vaoStar);
+const starBuf = mkVbo(stars.data);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+
+const MET_N = 140;
+const vaoMet = gl.createVertexArray();
+gl.bindVertexArray(vaoMet);
+{
+  const d = new Float32Array(3 * MET_N * 2);
+  for (let s = 0; s < 3; s++) for (let i = 0; i < MET_N; i++) { d[(s * MET_N + i) * 2] = s; d[(s * MET_N + i) * 2 + 1] = i / (MET_N - 1); }
+  mkVbo(d); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+}
+const NMOTE = mobile ? 1100 : 1600, NSPRAY = mobile ? 5000 : 8000;
+const rndBuf = (n, seed) => { const r = mulberry(seed), d = new Float32Array(n * 4); for (let i = 0; i < d.length; i++) d[i] = r(); return d; };
+const vaoMote = gl.createVertexArray();
+gl.bindVertexArray(vaoMote);
+mkVbo(rndBuf(NMOTE * 2, 99)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+const vaoSpray = gl.createVertexArray();
+gl.bindVertexArray(vaoSpray);
+mkVbo(rndBuf(NSPRAY, 512)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+// ── 画布与离屏缓冲
+// W×H：主场景（星尘、实体、泛光的源头）；BW×BH：天与海，以及倒影的基准；CW×CH：画布
+let W = 0, H = 0, BW = 0, BH = 0, CW = 0, CH = 0, scaleAdapt = 1, boost = 1;
+const RT = { scene: null, bg: null, refl: null, bloom: [] };
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 3 : 2);
+  const cw = Math.max(2, Math.round(canvas.clientWidth * dpr)), ch = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (cw !== CW || ch !== CH) { CW = cw; CH = ch; canvas.width = cw; canvas.height = ch; }
+  // 两档像素预算。天与海的着色最费，仍按从前的预算画，画完放大铺底；星尘、实体、泛光便宜得多，尽量按屏幕的原生分辨率画：
+  // 细小的光点只有一两个像素，内部分辨率一低、再一放大就发虚。boost 自 1 降到 0，主场景便自原生分辨率退回与天海相同（即从前的画法）
+  const bBg = (TEST && TEST.budget) || (mobile ? 1.9e6 : 3.2e6), bSc = (TEST && (TEST.sceneBudget || TEST.budget)) || (mobile ? 5.4e6 : 6.6e6);
+  const sBg = Math.min(1, Math.sqrt(bBg / (cw * ch))) * scaleAdapt, sTop = Math.min(1, Math.sqrt(bSc / (cw * ch)));
+  const s0 = scaleAdapt < 1 ? sBg : sBg * Math.pow(Math.max(1, sTop / sBg), boost);
+  const w = Math.max(2, Math.round(cw * s0)), h = Math.max(2, Math.round(ch * s0));
+  let bw = Math.max(2, Math.round(cw * sBg)), bh = Math.max(2, Math.round(ch * sBg));
+  if (bw * bh > 0.9 * w * h) { bw = w; bh = h; }                  // 差不了多少就不分开画
+  if (w === W && h === H && bw === BW && bh === BH && RT.scene) return;
+  W = w; H = h; BW = bw; BH = bh;
+  freeRT(RT.scene); freeRT(RT.bg); freeRT(RT.refl); RT.bloom.forEach(freeRT);
+  RT.scene = mkRT(W, H, 0, 0, 0, true);
+  RT.bg = BW === W && BH === H ? null : mkRT(BW, BH);
+  RT.refl = mkRT(Math.max(2, BW >> 1), Math.max(2, BH >> 1), gl.LINEAR_MIPMAP_LINEAR);
+  RT.bloom = [];
+  // 主场景比天海细多少，泛光就多降一级，最宽的那圈光晕占画面的比例才与从前相同
+  let lw = W, lh = H;
+  for (let i = 0, nb = 6 + Math.max(0, Math.round(Math.log2(W / BW))); i < nb; i++) { lw = Math.max(2, lw >> 1); lh = Math.max(2, lh >> 1); RT.bloom.push(mkRT(lw, lh)); }
+}
+
+// ── 世界状态
+const clock = { T: TEST ? (TEST.t || 0) : 0, last: 0, frame: 0, dtS: 1 / 60 };
+let density = 1;                    // 帧率仍不足时，少画一部分粒子
+let chap = null;                    // 当前这一卷
+// 天色与海况的默认值；每一卷的 env() 逐帧改写其中几项
+const ENV0 = () => ({
+  dawn: 0, flash: 0, aur: 0, sea: LOOK.sea, mirror: LOOK.mirror, expoDawn: 0.86, bloomK: 1,
+  moon: MOON, moonGain: 1, moonLit: [0, 0, 1], moonCol: [1, 1, 1], sun: [0, -0.2, 1], key: [0, 0.2, -1],
+  mw: 1, cloud: 0, cloudLow: 0, tint: [1, 1, 1], bolt: [0, 0, 1, 0], skyRot: 0, trailArc: 0, trailN: 1,
+  tintN: [0.55, 0.75, 1.00], tintD: [1.00, 0.80, 0.55], moteGain: 1, flashCol: [1.0, 0.86, 0.62], bright: 1, aper: 1, stirK: 1,
+  pole: stars.pole, deep: 0, hole: [0, 0, 1, 0], skyWarm: 0, sizeK: 1, starK: 1, glint: 1, lit: null, shoal: [0, 0, 1, 0], shoalCol: [0, 0, 0]
+});
+const st = Object.assign({
+  intro: 0, fade: 0, curtain: 0, chapT0: 0, e: 0,
+  center: [0, 0, 0], glowPos: [0, 11, 0], glowCol: [0, 0, 0],
+  rip: new Float32Array(32), ripI: 0, splash: new Float32Array(8), splashI: 0, splashAt: -1,
+  pulse: new Float32Array(8), pulseI: 0, metA: new Float32Array(12), metB: new Float32Array(12), metI: 0,
+  stirO: new Float32Array(24), stirD: new Float32Array(24), stirM: new Float32Array(18), wakeAt: 0, metAt: 9,
+  wx: 0, wz: 0, ripU: new Float32Array(32), ripL: new Float32Array(8).fill(3), splashU: new Float32Array(8),
+  gust: [0, 0], cellOff: new Float32Array(28), blur: [0, 0]
+}, ENV0());
+// 涟漪与水花记的是世界坐标，上传前再换算到随行坐标
+function addRipple(x, z, k, len) { const i = st.ripI++ % 8; st.rip.set([x + st.wx, z + st.wz, clock.T, k], i * 4); st.ripL[i] = len || 3; }
+function addSplash(x, z, k) { st.splash.set([x + st.wx, z + st.wz, clock.T, k], (st.splashI++ % 2) * 4); }
+function addPulse(p) { st.pulse.set([p[0], p[1], p[2], clock.T], (st.pulseI++ % 2) * 4); }
+function addMeteor(d, v, len) { const i = (st.metI++ % 3) * 4; st.metA.set([d[0], d[1], d[2], clock.T], i); st.metB.set([v[0], v[1], v[2], len], i); }
+
+// 换卷：载入资源，一切状态归零
+function enterChapter(ch) {
+  loadChapter(ch);
+  const T = clock.T;
+  chap = ch; DM = ch.dm; PA = ch.pa;
+  Object.assign(morph, { t0: FROZEN ? -40 : T - 40, dir: -1, va: ch.v[0], vb: ch.v[0], x0: -300, busy: false });
+  Object.assign(st, ENV0(), { chapT0: T, splashAt: -1, testSplash: null, wakeAt: 0, metAt: T + 9, intro: 0 });
+  st.rip.fill(0); st.ripL.fill(3);
+  for (let i = 0; i < 3; i++) st.metA[i * 4 + 3] = -1;
+  for (let i = 0; i < 2; i++) { st.pulse[i * 4 + 3] = -100; st.splash[i * 4 + 2] = -100; st.splash[i * 4 + 3] = 0; }
+  Object.assign(cam, { az: 0, el: 0, zoom: 1, zoomT: 1, azV: 0, elV: 0, azBase: ch.az0, mc: 0 });
+  if (ch.enter) ch.enter(T);
+}
+// 测试帧：直接置于乙态，或化形途中的某一刻
+function applyTestForm() {
+  if (!TEST) return;
+  cam.az = TEST.az || 0; cam.el = TEST.el || 0; cam.zoom = cam.zoomT = TEST.zoom || 1;
+  window.__kunCam = o => { if (o.az != null) cam.az = o.az; if (o.el != null) cam.el = o.el; if (o.zoom != null) cam.zoom = cam.zoomT = o.zoom; if (o.look) TEST.look = o.look; if (o.dist) TEST.dist = o.dist; };       // 测试用：一次载入，换几个机位各拍一张
+  if (TEST.form === 'peng' || TEST.form === 'b') { morph.dir = 1; morph.vb = chap.v[1]; cam.azBase = chap.az0 + chap.swing; }
+  if (TEST.morphAge != null) {
+    const back = !!TEST.back;
+    if (chap.splashFrac) st.testSplash = clock.T - TEST.morphAge + chap.splashFrac[back ? 1 : 0] * DM;
+    morph.dir = back ? -1 : 1; morph.va = chap.v[back ? 1 : 0]; morph.vb = chap.v[back ? 0 : 1];
+    morph.t0 = clock.T - TEST.morphAge; morph.busy = true;
+    cam.azBase = chap.az0 + chap.swing * (back ? 2 : 1);
+  }
+}
+
+function rebase(T) {
+  // 把化形的时间原点挪近，保住单精度下的位移精度
+  morph.x0 += travel(T - morph.t0) - morph.vb * 30;
+  morph.va = morph.vb;
+  morph.t0 = T - 30;
+}
+
+// ── 海浪：三道长涌，加一组绕着风向铺开的风浪。波长按等比排列，陡度大致相等（每个倍频程的陡度方差相当），
+// 各自按深水色散关系 ω² = g·k 前行，所以长浪走得快、短浪走得慢
+const fract = x => x - Math.floor(x);
+const WAVES = (() => {
+  const rnd = mulberry(4242), out = [];
+  const add = (len, ang, A) => { const k = TAU / len; out.push({ dx: Math.cos(ang), dz: Math.sin(ang), k, A, om: Math.sqrt(9.81 * k), ph: rnd() * TAU }); };
+  [[96, 76, 0.038], [58, 93, 0.040], [37, 60, 0.045]].forEach(([len, deg, A]) => add(len, deg * Math.PI / 180, A));
+  const n = NW - NSW, l0 = 23, l1 = mobile ? 0.5 : 0.3;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1), len = l0 * Math.pow(l1 / l0, u);
+    const h = fract((i + 1) * 0.6180339887) * 2 - 1;                    // 低差异序列，方向铺得匀
+    const spread = mix(24, 85, Math.pow(u, 0.7)) * Math.PI / 180;      // 浪越短，方向越散
+    add(len, WIND + spread * Math.sign(h) * Math.pow(Math.abs(h), 0.8), 0.052 * (len > 7 ? Math.pow(7 / len, 0.45) : 1));
+  }
+  return out;
+})();
+const waveU = new Float32Array(NW * 4), waveQ = new Float32Array(NW * 2);
+WAVES.forEach((w, i) => waveU.set([w.dx, w.dz, w.k, w.A], i * 4));
+{ let tail = 0; for (let i = NW - 1; i >= 0; i--) { tail += 0.1076 * WAVES[i].A * WAVES[i].A; waveQ[i * 2 + 1] = tail; } }
+
+// ── 相机
+const cam = {
+  az: 0, el: 0, zoom: 1, zoomT: 1, azV: 0, elV: 0, azBase: -Math.PI, mc: 0, dist: 70, focus: 70, projPx: 1000, pix: 0.001, vfov: 1, tanX: 0.5, tanY: 0.5,
+  pos: [0, 6, 70], tgt: [0, 11, 0], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1],
+  vp: new Float32Array(16), proj: new Float32Array(16), rot: new Float32Array(9), vrot: new Float32Array(9)
+};
+const v3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]),
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+function updateCamera(T, dt) {
+  const m = morphAt(T);
+  if (FROZEN) cam.mc = m; else cam.mc += (m - cam.mc) * (1 - Math.exp(-dt / 1.5));
+  const e = smoother(cam.mc);
+  const aspect = W / H;
+  let vfov = mix(60, 42, sstep(0.6, 1.5, aspect)) * Math.PI / 180;
+  let tanY = Math.tan(vfov / 2), tanX = tanY * aspect;
+  const fr = chap.frame(T);
+  const C = chap.camera(T, m, e, aspect, tanX, tanY, fr);     // 这一卷想要的取景：目标点、距离、俯仰、方位
+  if (C.lens) { tanY *= C.lens; tanX *= C.lens; vfov = 2 * Math.atan(tanY); }       // 这一卷要换一支长些的镜头（凑近看人：站远些、视角收窄，脸才不被透视撑得变形）
+  if (TEST && TEST.look) { C.tgt = TEST.look; if (TEST.dist) C.dist = TEST.dist; }      // 测试用：凑近看某一处
+  const ty = C.tgt[1];
+  const dist = C.dist * cam.zoom;
+  // 惯性
+  if (!FROZEN && !ptr.drag) {
+    cam.az += cam.azV * dt; cam.el += cam.elV * dt;
+    const k = Math.exp(-dt * 2.6); cam.azV *= k; cam.elV *= k;
+  }
+  const az = cam.azBase + C.az + cam.az + (calm || FROZEN ? 0 : 0.10 * Math.sin(T * 0.05));
+  const elMin = Math.asin(clamp((1.2 - ty) / dist, -1, 1));
+  const elAuto = C.el;
+  cam.el = clamp(cam.el, elMin - elAuto, 1.25 - elAuto);
+  const el = clamp(elAuto + cam.el + (calm || FROZEN ? 0 : 0.012 * Math.sin(T * 0.11)), elMin, 1.25);
+  const ce = Math.cos(el), se = Math.sin(el);
+  const tgt = C.tgt;
+  const pos = [tgt[0] + dist * ce * Math.sin(az), ty + dist * se, tgt[2] + dist * ce * Math.cos(az)];
+  const back = v3.norm(v3.sub(pos, tgt));
+  const right = v3.norm(v3.cross([0, 1, 0], back));
+  const up = v3.cross(back, right);
+  cam.pos = pos; cam.tgt = tgt; cam.back = back; cam.right = right; cam.up = up;
+  cam.dist = dist; cam.vfov = vfov; cam.tanX = tanX; cam.tanY = tanY; cam.aspect = aspect;
+  cam.focus = C.focus ? Math.max(4, v3.len(v3.sub(pos, C.focus))) : dist;
+  cam.projPx = H / (2 * tanY); cam.pix = 2 * tanY / H;
+  cam.rot.set([right[0], right[1], right[2], up[0], up[1], up[2], back[0], back[1], back[2]]);
+  cam.vrot.set([right[0], up[0], back[0], right[1], up[1], back[1], right[2], up[2], back[2]]);
+  const f = 1 / tanY, near = 0.5, far = 4000;
+  const pm = cam.proj;
+  pm.fill(0);
+  pm[0] = f / aspect; pm[5] = f; pm[10] = (far + near) / (near - far); pm[11] = -1; pm[14] = 2 * far * near / (near - far);
+  const tx = -v3.dot(right, pos), tyy = -v3.dot(up, pos), tz = -v3.dot(back, pos);
+  const vp = cam.vp;
+  // VP = P·V，逐列展开
+  for (let c = 0; c < 3; c++) {
+    const r = right[c], u = up[c], b = back[c];
+    vp[c * 4] = pm[0] * r; vp[c * 4 + 1] = pm[5] * u; vp[c * 4 + 2] = pm[10] * b; vp[c * 4 + 3] = -b;
+  }
+  vp[12] = pm[0] * tx; vp[13] = pm[5] * tyy; vp[14] = pm[10] * tz + pm[14]; vp[15] = -tz;
+  return { m, e, fr };
+}
+function screenRay(nx, ny) {
+  return v3.norm([
+    cam.right[0] * nx * cam.tanX + cam.up[0] * ny * cam.tanY - cam.back[0],
+    cam.right[1] * nx * cam.tanX + cam.up[1] * ny * cam.tanY - cam.back[1],
+    cam.right[2] * nx * cam.tanX + cam.up[2] * ny * cam.tanY - cam.back[2]]);
+}
+
+// ── 逐帧状态
+const hooks = { onSettle: null, onSplash: null };
+function updateState(T, dt, cs) {
+  const { m, e, fr } = cs;
+  st.e = e;
+  const wp = worldAt(T);
+  st.wx = wp[0]; st.wz = wp[1];
+  for (let i = 0; i < 8; i++) { st.ripU[i * 4] = st.rip[i * 4] - st.wx; st.ripU[i * 4 + 1] = st.rip[i * 4 + 1] - st.wz; st.ripU[i * 4 + 2] = st.rip[i * 4 + 2]; st.ripU[i * 4 + 3] = st.rip[i * 4 + 3]; }
+  for (let i = 0; i < 2; i++) { st.splashU[i * 4] = st.splash[i * 4] - st.wx; st.splashU[i * 4 + 1] = st.splash[i * 4 + 1] - st.wz; st.splashU[i * 4 + 2] = st.splash[i * 4 + 2]; st.splashU[i * 4 + 3] = st.splash[i * 4 + 3]; }
+  WAVES.forEach((w, i) => { waveQ[i * 2] = (w.k * (w.dx * wp[0] + w.dz * wp[1]) - w.om * T + w.ph) % TAU; });
+  const wc = Math.cos(WIND), ws = Math.sin(WIND);
+  st.gust = [fract((wp[0] * wc + wp[1] * ws - 3.0 * T) / 700), fract((-wp[0] * ws + wp[1] * wc) / 230)];
+  const wr0 = -wp[0] * ws + wp[1] * wc, wr1 = wp[0] * wc + wp[1] * ws;         // 转到（波峰、风向）坐标
+  for (let l = -8; l <= 5; l++) { const c = Math.pow(2, l), j = (l + 8) * 2; st.cellOff[j] = ((wr0 / (2 * c)) % 256 + 256) % 256; st.cellOff[j + 1] = ((wr1 / c) % 256 + 256) % 256; }
+  // 一帧之内镜头相对水面走过的距离：比它细的浪会频闪，交给粗糙度去表现
+  const w1 = worldAt(T - 0.05), tau = 0.8 * clamp(clock.dtS, 1 / 120, 1 / 24);
+  st.blur = [(wp[0] - w1[0]) / 0.05 * tau, (wp[1] - w1[1]) / 0.05 * tau];
+  const tc = T - st.chapT0;
+  st.intro = chap.introAt(T, tc);
+  st.fade = (FROZEN ? 1 : Math.min(1, tc / 1.4)) * (1 - st.curtain);
+  chap.env(T, m, e, fr);
+  if (morph.busy && T - morph.t0 > DM + 0.25) { morph.busy = false; if (hooks.onSettle) hooks.onSettle(morph.dir > 0 ? 'b' : 'a'); }
+  if (!morph.busy && T - morph.t0 > 90) rebase(T);
+  if (st.testSplash != null && T >= st.testSplash) {                    // 测试帧：把水花放回它本该发生的时刻
+    const w0 = worldAt(st.testSplash), ts = st.testSplash;
+    st.testSplash = null;
+    st.splash.set([w0[0], w0[1], ts, 1], 0); st.rip.set([w0[0], w0[1], ts, 3.2], 0); st.ripL[0] = 9;
+  }
+  if (st.splashAt >= 0 && T >= st.splashAt) {
+    st.splashAt = -1;
+    addSplash(fr.c[0] + fr.f[0] * 2, fr.c[2] + fr.f[2] * 2, 1);
+    addRipple(fr.c[0], fr.c[2], 3.2, 9);
+    if (hooks.onSplash) hooks.onSplash();
+  }
+  if (!FROZEN && st.dawn < 0.3 && T > st.metAt) {                          // 夜里偶尔自己划过一颗流星
+    st.metAt = T + 16 + Math.random() * 26;
+    const a = Math.atan2(cam.back[0], cam.back[2]) + (Math.random() - 0.5) * 1.6, el = 0.35 + Math.random() * 0.45;
+    const d = [-Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)];
+    let v = v3.add(v3.mul(v3.norm(v3.cross(d, [0, 1, 0])), Math.random() < 0.5 ? 0.8 : -0.8), [0, -0.6, 0]);
+    v = v3.norm(v3.sub(v, v3.mul(d, v3.dot(v, d))));
+    addMeteor(d, v, 0.36);
+  }
+  if (chap.tick) chap.tick(T, m, fr, dt);
+}
+
+// ── 绘制
+function setMotion(u) {
+  gl.uniform1f(u.uMT0, morph.t0); gl.uniform1f(u.uMDir, morph.dir);
+  gl.uniform1f(u.uVa, morph.va); gl.uniform1f(u.uVb, morph.vb); gl.uniform1f(u.uX0, morph.x0 % (TAU / PK));
+  if (chap.uniforms) chap.uniforms(u);
+}
+function setParticleCommon(u, T, mirror) {
+  gl.uniformMatrix4fv(u.uVP, false, cam.vp);
+  gl.uniform3fv(u.uCenter, st.center);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uIntro, st.intro);
+  gl.uniform1f(u.uProj, cam.projPx * (mirror ? RT.refl.h / H : 1));
+  // 拉近了看，同样的前后距离会虚得多：光圈随之收小，凑近端详时星尘仍是清楚的点
+  gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uAper, mirror ? 0 : LOOK.aper * st.aper * Math.min(1, cam.zoom * cam.zoom));
+  gl.uniform1f(u.uMirror, mirror ? -1 : 1); gl.uniform1f(u.uSizeMul, (mirror ? 1.7 : 1) * (mobile ? 1.2 : 1) * (chap.size || 1) * st.sizeK);
+  gl.uniform1f(u.uMaxPx, MAXPT); gl.uniform1f(u.uDeep, st.deep);
+}
+function drawCreature(T, mirror) {
+  const g = chap.gpu, u = g.prog.cr.u;
+  gl.useProgram(g.prog.cr.p);
+  setParticleCommon(u, T, mirror); setMotion(u);
+  gl.uniform1f(u.uBright, LOOK.bright * st.bright * (mirror ? 0.7 : 1) / Math.sqrt(density) * (chap.port ? mix(1, 0.38, chap.port(T) * sstep(0.95, 0.5, cam.zoom)) : 1));      // 拉近成半身像时，敷在人身上的星尘淡下去，肌理才看得清
+  gl.uniform3fv(u.uCamPos, cam.pos); gl.uniform3fv(u.uKey, st.key);
+  bindTex(0, NOISE, u.uNoise);
+  gl.uniform4fv(u.uStirO, st.stirO); gl.uniform4fv(u.uStirD, st.stirD); gl.uniform3fv(u.uStirM, st.stirM);
+  gl.uniform4fv(u.uPulse, st.pulse);
+  gl.bindVertexArray(g.vao);
+  gl.drawArrays(gl.POINTS, 0, Math.floor((mirror ? N >> 1 : N) * density));
+}
+function drawTrail(T, mirror) {
+  const g = chap.gpu, u = g.prog.tr.u;
+  gl.useProgram(g.prog.tr.p);
+  setParticleCommon(u, T, mirror); setMotion(u);
+  gl.uniform1f(u.uBright, LOOK.trail * (mirror ? 1.2 : 1));
+  gl.bindVertexArray(g.vaoTr);
+  gl.drawArraysInstanced(gl.POINTS, 0, mirror ? g.nTrail >> 1 : g.nTrail, mirror ? 2 : TRAIL_INST);
+}
+function drawSky(T) {
+  const u = P.sky.u;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SKY.fbo);
+  gl.viewport(0, 0, SKY.w, SKY.h);
+  gl.disable(gl.BLEND);
+  gl.useProgram(P.sky.p);
+  bindTex(0, NOISE, u.uNoise);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uDawn, st.dawn); gl.uniform1f(u.uAur, st.aur);
+  gl.uniform3fv(u.uMoonDir, st.moon); gl.uniform3fv(u.uSunDir, st.sun);
+  gl.uniform1f(u.uMoonGain, st.moonGain); gl.uniform1f(u.uMW, st.mw); gl.uniform1f(u.uCloud, st.cloud); gl.uniform1f(u.uCloudLow, st.cloudLow);
+  gl.uniform1f(u.uSkyRot, st.skyRot); gl.uniform3fv(u.uMoonCol, st.moonCol); gl.uniform3fv(u.uTint, st.tint); gl.uniform3fv(u.uPole, st.pole); gl.uniform4fv(u.uBolt, st.bolt);
+  gl.uniform1f(u.uSkyWarm, st.skyWarm);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function drawBG(T, pix) {
+  const u = P.bg.u;
+  gl.useProgram(P.bg.p);
+  bindTex(0, SKY.tex, u.uSky); bindTex(1, NOISE, u.uNoise); bindTex(2, RT.refl.tex, u.uRefl);
+  gl.uniformMatrix3fv(u.uCamRot, false, cam.rot);
+  gl.uniform3fv(u.uCamPos, cam.pos); gl.uniform3fv(u.uMoonDir, st.moon); gl.uniform3fv(u.uSunDir, st.sun);
+  gl.uniform3fv(u.uMoonLit, st.moonLit); gl.uniform3fv(u.uMoonCol, st.moonCol); gl.uniform1f(u.uMoonGain, st.moonGain); gl.uniform1f(u.uGlintK, st.glint);
+  gl.uniform3fv(u.uGlowPos, st.glowPos); gl.uniform3fv(u.uGlowCol, st.glowCol);
+  gl.uniform2f(u.uTan, cam.tanX, cam.tanY);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uDawn, st.dawn); gl.uniform1f(u.uPix, pix);
+  gl.uniform1f(u.uVfov, cam.vfov); gl.uniform1f(u.uSea, st.sea);
+  gl.uniform4fv(u.uHole, st.hole);
+  gl.uniform4fv(u.uRip, st.ripU); gl.uniform1fv(u.uRipL, st.ripL); gl.uniform4fv(u.uWv, waveU); gl.uniform2fv(u.uWq, waveQ);
+  gl.uniform2fv(u.uBlurV, st.blur); gl.uniform2fv(u.uCellOff, st.cellOff); gl.uniform2fv(u.uGust, st.gust);
+  bindTex(3, FACET, u.uFacet);
+  gl.uniform1f(u.uMirrorGain, st.mirror); gl.uniform1f(u.uReflH, RT.refl.h);
+  gl.uniform4fv(u.uShoal, st.shoal); gl.uniform3fv(u.uShoalCol, st.shoalCol);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+let starTrail = null;
+function drawStars(T) {
+  const px = Math.max(1.5, H / 820);
+  let u = P.star.u;
+  gl.useProgram(P.star.p);
+  bindTex(0, SKY.tex, u.uSky);
+  gl.uniformMatrix4fv(u.uProjM, false, cam.proj); gl.uniformMatrix3fv(u.uViewRot, false, cam.vrot);
+  gl.uniform3fv(u.uMoonDir, st.moon); gl.uniform1f(u.uTime, T); gl.uniform1f(u.uStarPx, px); gl.uniform1f(u.uStarK, st.starK);
+  // 星空不转时只画地平线以上的一半；转起来则画整个天球，并沿来路拖出星轨
+  const turning = st.skyRot !== 0, nTr = Math.max(1, Math.round(st.trailN));
+  gl.uniform3fv(u.uPole, st.pole); gl.uniform1f(u.uSkyRot, st.skyRot);
+  gl.uniform1f(u.uTrailArc, 0); gl.uniform1f(u.uTrailN, 1);
+  gl.bindVertexArray(vaoStar);
+  gl.drawArrays(gl.POINTS, 0, turning ? NSTAR_ALL : NSTAR);
+  if (nTr > 1 && st.trailArc > 0.004) {
+    if (!starTrail) {                              // 用到时才编译
+      starTrail = { prog: mkProg(VS_STARTRAIL, FS_FLAT), vao: gl.createVertexArray() };
+      gl.bindVertexArray(starTrail.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
+      for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); gl.vertexAttribDivisor(i, 1); }
+    }
+    u = starTrail.prog.u;
+    gl.useProgram(starTrail.prog.p);
+    bindTex(0, SKY.tex, u.uSky);
+    gl.uniformMatrix4fv(u.uProjM, false, cam.proj); gl.uniformMatrix3fv(u.uViewRot, false, cam.vrot);
+    gl.uniform3fv(u.uMoonDir, st.moon); gl.uniform3fv(u.uPole, st.pole);
+    gl.uniform1f(u.uSkyRot, st.skyRot); gl.uniform1f(u.uTrailArc, st.trailArc); gl.uniform1f(u.uSegs, nTr - 1);
+    gl.uniform1f(u.uGain, Math.max(1, H / 900));
+    gl.bindVertexArray(starTrail.vao);
+    gl.drawArraysInstanced(gl.LINE_STRIP, 0, nTr, NSTAR_ALL);
+  }
+  u = P.met.u;
+  gl.useProgram(P.met.p);
+  gl.uniformMatrix4fv(u.uProjM, false, cam.proj); gl.uniformMatrix3fv(u.uViewRot, false, cam.vrot);
+  gl.uniform4fv(u.uMetA, st.metA); gl.uniform4fv(u.uMetB, st.metB);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uStarPx, px);
+  gl.bindVertexArray(vaoMet);
+  gl.drawArrays(gl.POINTS, 0, 3 * MET_N);
+}
+function drawMotes(T, far) {
+  const u = P.mote.u;
+  gl.useProgram(P.mote.p);
+  gl.uniformMatrix4fv(u.uVP, false, cam.vp);
+  gl.uniform3fv(u.uCamPos, cam.pos); gl.uniform3fv(u.uCenter, st.center); gl.uniform3fv(u.uGlowCol, st.glowCol);
+  const bx = far ? 240 : 64;
+  gl.uniform3f(u.uBox, bx, far ? 70 : 40, bx); gl.uniform2f(u.uScroll, ((st.wx % bx) + bx) % bx, ((st.wz % bx) + bx) % bx);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uProj, cam.projPx); gl.uniform1f(u.uFocus, cam.dist);
+  gl.uniform1f(u.uAper, LOOK.aper); gl.uniform1f(u.uMaxPx, MAXPT); gl.uniform1f(u.uDawn, st.dawn);
+  gl.uniform1f(u.uBase, far ? 0.085 : 0.05); gl.uniform1f(u.uGain, (far ? 0.55 : 0.8) * st.fade * st.moteGain);
+  gl.uniform3fv(u.uTintN, st.tintN); gl.uniform3fv(u.uTintD, st.tintD);
+  gl.bindVertexArray(vaoMote);
+  gl.drawArrays(gl.POINTS, far ? NMOTE : 0, NMOTE);
+}
+function drawSpray(T) {
+  const u = P.spray.u;
+  gl.useProgram(P.spray.p);
+  gl.uniformMatrix4fv(u.uVP, false, cam.vp);
+  gl.uniform4fv(u.uSplash, st.splashU);
+  const g = st.glowCol, d = st.dawn;
+  gl.uniform3f(u.uSprayCol, 0.55 + 0.35 * d + g[0] * 0.5, 0.75 + g[1] * 0.5, 1.0 - 0.3 * d + g[2] * 0.5);
+  gl.uniform1f(u.uTime, T); gl.uniform1f(u.uProj, cam.projPx); gl.uniform1f(u.uMaxPx, MAXPT);
+  gl.bindVertexArray(vaoSpray);
+  gl.drawArrays(gl.POINTS, 0, NSPRAY);
+}
+// 实体的边缘：在一张副本上抹平，再贴回来（深度不动）
+function smoothEdges() {
+  if (!RT.aa || RT.aa.w !== W || RT.aa.h !== H) { freeRT(RT.aa); RT.aa = mkRT(W, H); }
+  const u = P.aa.u;
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.aa.fbo);
+  gl.useProgram(P.aa.p);
+  bindTex(0, RT.scene.tex, u.uTex); bindTex(1, RT.scene.rb, u.uDep);
+  gl.uniform2f(u.uTexel, 1 / W, 1 / H);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.aa.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, RT.scene.fbo);
+  gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene.fbo);
+  gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+}
+const BLOOM_W = [0, 1.0, 0.95, 0.85, 0.75, 0.65];
+function render(T) {
+  if (!mobile || (clock.frame & 1) === 0 || clock.frame < 6) drawSky(T);
+  // 倒影
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.refl.fbo);
+  gl.viewport(0, 0, RT.refl.w, RT.refl.h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  drawTrail(T, true);
+  drawCreature(T, true);
+  gl.bindTexture(gl.TEXTURE_2D, RT.refl.tex);
+  gl.generateMipmap(gl.TEXTURE_2D);        // 粗糙水面里的倒影要取模糊的层级
+  // 主场景
+  gl.disable(gl.BLEND);
+  if (RT.bg) {
+    // 天与海先画在小一号的缓冲里，再放大铺进主场景
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bg.fbo);
+    gl.viewport(0, 0, BW, BH);
+    drawBG(T, 2 * cam.tanY / BH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene.fbo);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(P.copy.p);
+    bindTex(0, RT.bg.tex, P.copy.u.uTex);
+    gl.bindVertexArray(emptyVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  } else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene.fbo);
+    gl.viewport(0, 0, W, H);
+    drawBG(T, cam.pix);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  drawStars(T);
+  drawMotes(T, true);
+  const solid = !!RT.scene.rb;                       // sem buffer de profundidade, só a poeira
+  if (solid) {
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    drawPetals(T);
+    smoothEdges();
+    gl.depthMask(false);
+  }
+  drawTrail(T, false);
+  drawCreature(T, false);
+  drawSpray(T);
+  drawMotes(T, false);
+  if (solid) { gl.disable(gl.DEPTH_TEST); gl.depthMask(true); }
+  // 泛光
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(emptyVAO);
+  gl.useProgram(P.down.p);
+  let src = RT.scene;
+  const nb = RT.bloom.length;
+  for (let i = 0; i < nb; i++) {
+    const dst = RT.bloom[i];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+    gl.viewport(0, 0, dst.w, dst.h);
+    bindTex(0, src.tex, P.down.u.uTex);
+    gl.uniform2f(P.down.u.uTexel, 1 / src.w, 1 / src.h);
+    gl.uniform1f(P.down.u.uKnee, i === 0 ? LOOK.knee : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    src = dst;
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(P.up.p);
+  for (let i = nb - 1; i > 0; i--) {
+    const s = RT.bloom[i], d = RT.bloom[i - 1];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, d.fbo);
+    gl.viewport(0, 0, d.w, d.h);
+    bindTex(0, s.tex, P.up.u.uTex);
+    gl.uniform2f(P.up.u.uTexel, 1 / s.w, 1 / s.h);
+    gl.uniform1f(P.up.u.uW, BLOOM_W[Math.max(1, i - (nb - 6))]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.disable(gl.BLEND);
+  // 合成
+  const u = P.fin.u;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, CW, CH);
+  gl.useProgram(P.fin.p);
+  bindTex(0, RT.scene.tex, u.uScene); bindTex(1, RT.bloom[0].tex, u.uBloom);
+  // 闪光落在鲲鹏的屏幕位置
+  const c = st.center, vp = cam.vp;
+  const cw = vp[3] * c[0] + vp[7] * c[1] + vp[11] * c[2] + vp[15];
+  const fx = cw > 0.1 ? (vp[0] * c[0] + vp[4] * c[1] + vp[8] * c[2] + vp[12]) / cw * 0.5 + 0.5 : 0.5;
+  const fy = cw > 0.1 ? (vp[1] * c[0] + vp[5] * c[1] + vp[9] * c[2] + vp[13]) / cw * 0.5 + 0.5 : 0.5;
+  gl.uniform2f(u.uFlashPos, fx, fy);
+  gl.uniform3fv(u.uFlashCol, st.flashCol);
+  gl.uniform1f(u.uFlash, st.flash * (calm ? 0.3 : 0.9));
+  gl.uniform1f(u.uTime, FROZEN ? 1 : T); gl.uniform1f(u.uExpo, LOOK.expo * mix(1.0, st.expoDawn, st.dawn));
+  gl.uniform1f(u.uBloomAmt, LOOK.bloom * st.bloomK * (1 + st.flash * 0.5));
+  gl.uniform1f(u.uCA, LOOK.ca * (1 + st.flash * 2.5)); gl.uniform1f(u.uGrain, LOOK.grain);
+  gl.uniform1f(u.uFade, st.fade); gl.uniform1f(u.uAspect, CW / CH);
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+const zoomMin = () => chap && chap.zmin || 0.5;       // 有人物的几卷可以凑得更近，看得清眉目
+// ───────────────────────── 交互：环视、远近、拨动星尘、点水、流星 ─────────────────────────
+const ptr = { act: new Map(), hover: false, nx: 0, ny: 0, vx: 0, vy: 0, speed: 0, k: 0, pinch: 0, downT: 0, moved: 0, lastT: 0, hist: [], sx: 0, sy: 0, sT: 0, sv: 0, drag: false };
+const ndc = (cx, cy) => { const r = canvas.getBoundingClientRect(); return [(cx - r.left) / r.width * 2 - 1, 1 - (cy - r.top) / r.height * 2]; };
+const pinchDist = () => { const a = [...ptr.act.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+let hintGone = false;
+function dropHint() { if (!hintGone) { hintGone = true; document.body.classList.add('touched'); } }
+
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  ptr.act.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptr.act.size === 1) { ptr.downT = performance.now(); ptr.moved = 0; ptr.drag = true; cam.azV = 0; cam.elV = 0; }
+  if (ptr.act.size === 2) ptr.pinch = pinchDist();
+  [ptr.nx, ptr.ny] = ndc(e.clientX, e.clientY);
+  ptr.lastT = performance.now();
+});
+canvas.addEventListener('pointermove', e => {
+  const now = performance.now(), p = ptr.act.get(e.pointerId);
+  const dtE = Math.max(1, now - ptr.lastT) / 1000;
+  if (p) {
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptr.act.size === 1) {
+      ptr.moved += Math.hypot(dx, dy);
+      const ka = -dx * 0.0052, ke = dy * 0.0040;
+      cam.az += ka; cam.el += ke;
+      cam.azV = mix(cam.azV, ka / dtE, 0.35); cam.elV = mix(cam.elV, ke / dtE, 0.35);
+      if (ptr.moved > 12) dropHint();
+    } else if (ptr.act.size === 2) {
+      const d = pinchDist();
+      if (ptr.pinch > 0 && d > 0) cam.zoomT = clamp(cam.zoomT * ptr.pinch / d, zoomMin(), 2.2);
+      ptr.pinch = d; ptr.moved += 20; dropHint();
+    }
+  } else if (e.pointerType === 'mouse') ptr.hover = true;
+  if (ptr.act.size <= 1 && (p || e.pointerType === 'mouse')) {
+    const [nx, ny] = ndc(e.clientX, e.clientY);
+    const r = canvas.getBoundingClientRect();
+    const px = (nx - ptr.nx) * r.width * 0.5, py = (ny - ptr.ny) * r.height * 0.5;
+    ptr.vx = mix(ptr.vx, px / dtE, 0.5); ptr.vy = mix(ptr.vy, py / dtE, 0.5);
+    ptr.speed = Math.hypot(ptr.vx, ptr.vy);
+    ptr.nx = nx; ptr.ny = ny; ptr.lastT = now;
+  }
+});
+const lift = e => {
+  const had = ptr.act.has(e.pointerId), n0 = ptr.act.size;
+  ptr.act.delete(e.pointerId);
+  if (had && n0 === 1) {
+    ptr.drag = false;
+    if (e.type === 'pointerup' && performance.now() - ptr.downT < 320 && ptr.moved < 10) { cam.azV = 0; cam.elV = 0; tap(e.clientX, e.clientY); }
+  }
+  if (ptr.act.size < 2) ptr.pinch = 0;
+};
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') ptr.hover = false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoomT = clamp(cam.zoomT * Math.exp(e.deltaY * 0.0011), zoomMin(), 2.2); dropHint(); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// 射线与线段的最近点
+function raySeg(ro, rd, a, b) {
+  const u = v3.sub(b, a), w0 = v3.sub(ro, a);
+  const B = v3.dot(rd, u), C = v3.dot(u, u), D = v3.dot(rd, w0), E = v3.dot(u, w0);
+  const den = C - B * B;
+  const t = clamp(den > 1e-6 ? (E - B * D) / den : 0, 0, 1);
+  const ps = v3.add(a, v3.mul(u, t));
+  const s = Math.max(0, v3.dot(v3.sub(ps, ro), rd));
+  const pr = v3.add(ro, v3.mul(rd, s));
+  return { d: v3.len(v3.sub(pr, ps)), s, pr, ps };
+}
+let tapAt = -1e9, tapX = 0, tapY = 0;
+function tap(cx, cy) {
+  dropHint();
+  if (!BOW.done) { untie(); return; }
+  const [nx, ny] = ndc(cx, cy), rd = screenRay(nx, ny), ro = cam.pos, T = clock.T;
+  const m = morphAt(T), hit = chap.pick ? chap.pick(ro, rd, T, m) : null;
+  if (hit) {                                          // segundo toque na flor, em até 420 ms: abre ou fecha
+    const now = performance.now(), dbl = now - tapAt < 420 && Math.hypot(cx - tapX, cy - tapY) < 44;
+    tapAt = dbl ? -1e9 : now; tapX = cx; tapY = cy;
+    if (dbl && trigger()) return;
+    addPulse(hit); if (!dbl) Sound.drop(nx, 60); return;
+  }
+  if (rd[1] < -0.012) {
+    const t = -ro[1] / rd[1];
+    if (t < 1200) {
+      // 远处的涟漪取更长的波长，否则压扁之后一圈也看不见
+      addRipple(ro[0] + rd[0] * t, ro[2] + rd[2] * t, 1, clamp(9 * t * t * cam.pix / Math.max(ro[1], 1), 2.4, 14));
+      Sound.drop(nx, t); return;
+    }
+  }
+  if (rd[1] > 0.02) {
+    let v = v3.add(v3.mul(v3.norm(v3.cross(rd, [0, 1, 0])), Math.random() < 0.5 ? 0.8 : -0.8), [0, -0.6, 0]);
+    v = v3.norm(v3.sub(v, v3.mul(rd, v3.dot(v, rd))));
+    addMeteor(v3.norm(v3.sub(rd, v3.mul(v, 0.3))), v, 0.36);
+    Sound.meteor();
+  }
+}
+
+// 把指针（及其片刻前的轨迹）写成着色器里的六条「拨动射线」
+function updateStir(T, dt) {
+  const S = st.stirO, D = st.stirD, M = st.stirM;
+  const present = ptr.hover || ptr.act.size === 1;
+  let target = present ? clamp(0.30 + ptr.speed * 0.0035, 0, 1) : 0;
+  if (TEST && TEST.stir) { ptr.nx = TEST.stir[0]; ptr.ny = TEST.stir[1]; target = 1; ptr.k = 1; ptr.vx = 500; ptr.vy = 120; }
+  ptr.k += (target - ptr.k) * (1 - Math.exp(-dt * (target > ptr.k ? 12 : 3.2)));
+  if (performance.now() - ptr.lastT > 90) { ptr.vx *= Math.exp(-dt * 8); ptr.vy *= Math.exp(-dt * 8); ptr.speed = Math.hypot(ptr.vx, ptr.vy); }
+  const rd = screenRay(ptr.nx, ptr.ny), rad = 1.3 + cam.dist * 0.028;
+  const wpp = cam.dist / cam.projPx * (H / Math.max(1, canvas.clientHeight));
+  const mv = clamp(Math.hypot(ptr.vx, ptr.vy) * wpp * 0.10, 0, 3.6), ml = Math.hypot(ptr.vx, ptr.vy) || 1;
+  const mdir = [(cam.right[0] * ptr.vx + cam.up[0] * ptr.vy) / ml * mv, (cam.right[1] * ptr.vx + cam.up[1] * ptr.vy) / ml * mv, (cam.right[2] * ptr.vx + cam.up[2] * ptr.vy) / ml * mv];
+  S.set([cam.pos[0], cam.pos[1], cam.pos[2], ptr.k * st.stirK], 0); D.set([rd[0], rd[1], rd[2], rad], 0); M.set(mdir, 0);
+  if (present && ptr.k > 0.2 && (Math.hypot(ptr.nx - ptr.sx, ptr.ny - ptr.sy) > 0.05 || T - ptr.sT > 0.12) && T - ptr.sT > 0.05) {
+    ptr.hist.unshift({ o: cam.pos.slice(), d: rd, m: mdir, t: T, k: ptr.k, r: rad });
+    if (ptr.hist.length > 5) ptr.hist.pop();
+    ptr.sx = ptr.nx; ptr.sy = ptr.ny; ptr.sT = T;
+  }
+  for (let i = 0; i < 5; i++) {
+    const h = ptr.hist[i], j = (i + 1) * 4;
+    if (!h) { S[j + 3] = 0; continue; }
+    const w = h.k * Math.exp(-(T - h.t) / 0.42) * 0.8 * st.stirK;
+    S.set([h.o[0], h.o[1], h.o[2], w < 0.004 ? 0 : w], j); D.set([h.d[0], h.d[1], h.d[2], h.r], j); M.set(h.m, (i + 1) * 3);
+  }
+  const sv = ptr.k * clamp(ptr.speed * 0.0006, 0, 0.12);
+  if (Math.abs(sv - ptr.sv) > 0.004) { ptr.sv = sv; Sound.stir(sv); }
+}
+
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const onBtn = e.target instanceof HTMLButtonElement;
+  switch (e.key) {
+    case ' ': case 'Enter': if (onBtn) return; e.preventDefault(); trigger(); break;
+    case 'ArrowLeft': cam.azV -= 0.9; e.preventDefault(); break;
+    case 'ArrowRight': cam.azV += 0.9; e.preventDefault(); break;
+    case 'ArrowUp': cam.elV += 0.45; e.preventDefault(); break;
+    case 'ArrowDown': cam.elV -= 0.45; e.preventDefault(); break;
+    case '=': case '+': cam.zoomT = clamp(cam.zoomT * 0.88, zoomMin(), 2.2); break;
+    case '-': case '_': cam.zoomT = clamp(cam.zoomT * 1.14, zoomMin(), 2.2); break;
+    case 'm': case 'M': toggleSound(); break;
+    default: return;
+  }
+  dropHint();
+});
+
+// ───────────────────────── 声：以五声音阶即时合成的海与风 ─────────────────────────
+const Sound = (() => {
+  let ctx = null, master, bus, on = false, form = 0, drone = null, stirG = null, windG = null, seaG = null, white = null, brown = null, nextCall = 0, nextChirp = 0;
+  let prof = { sea: 0.22, calls: ['whale', 'cry'] };          // 当前一卷的声音：水声大小、甲乙两态各自的鸣声
+  const KS = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23, 392.00];   // 羽调：D F G A C
+  const PS = [146.83, 164.81, 185.00, 220.00, 246.94, 293.66, 329.63, 369.99];   // 宫调：D E #F A B
+  const noise = (sec, brown) => {
+    const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    let l = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
+    return b;
+  };
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+    master.connect(comp); comp.connect(ctx.destination);
+    const len = Math.floor(ctx.sampleRate * 4.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3) * (i < 400 ? i / 400 : 1); }
+    const rev = ctx.createConvolver(); rev.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.6;
+    rev.connect(wet); wet.connect(master);
+    bus = ctx.createGain(); bus.connect(master); bus.connect(rev);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.4; lp.connect(bus);
+    const voice = (f, type, g) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f;
+      const gn = ctx.createGain(); gn.gain.value = g;
+      const l = ctx.createOscillator(); l.frequency.value = 0.05 + Math.random() * 0.08;
+      const lg = ctx.createGain(); lg.gain.value = g * 0.5;
+      l.connect(lg); lg.connect(gn.gain); o.connect(gn); gn.connect(lp); l.start(); o.start();
+      return { o, gn };
+    };
+    drone = { lp, root: voice(73.42, 'sine', 0.16), fifth: voice(110.0, 'sine', 0.07), oct: voice(146.83, 'triangle', 0.035), col: voice(174.61, 'sine', 0.03), air: voice(220.0, 'sine', 0.0001) };
+    white = noise(2.5, false);
+    brown = noise(5, true);
+    const sea = ctx.createBufferSource(); sea.buffer = brown; sea.loop = true;
+    const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 420;
+    const sg = ctx.createGain(); sg.gain.value = prof.sea; seaG = sg;
+    const sl = ctx.createOscillator(); sl.frequency.value = 0.09;
+    const slg = ctx.createGain(); slg.gain.value = prof.sea * 0.45;
+    sl.connect(slg); slg.connect(sg.gain); sea.connect(sf); sf.connect(sg); sg.connect(bus); sea.start(); sl.start();
+    const wn = ctx.createBufferSource(); wn.buffer = white; wn.loop = true;
+    const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 900; wf.Q.value = 0.8;
+    const wl = ctx.createOscillator(); wl.frequency.value = 0.07;
+    const wlg = ctx.createGain(); wlg.gain.value = 420;
+    wl.connect(wlg); wlg.connect(wf.frequency);
+    windG = ctx.createGain(); windG.gain.value = 0.0001;
+    wn.connect(wf); wf.connect(windG); windG.connect(bus); wn.start(); wl.start();
+    const sn = ctx.createBufferSource(); sn.buffer = white; sn.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 1.2;
+    stirG = ctx.createGain(); stirG.gain.value = 0;
+    sn.connect(bp); bp.connect(stirG); stirG.connect(bus); sn.start();
+    nextCall = ctx.currentTime + 5;
+    return true;
+  }
+  function tone(freq, t0, a, d, peak, type) {
+    const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+    o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + a + d + 0.05);
+    return o;
+  }
+  function chime(freq, vel, when) {
+    const t = ctx.currentTime + (when || 0);
+    tone(freq, t, 0.005, 2.8, 0.20 * vel); tone(freq * 2.005, t, 0.004, 1.5, 0.08 * vel);
+    tone(freq * 3.01, t, 0.003, 0.8, 0.04 * vel); tone(freq * 5.3, t, 0.002, 0.25, 0.03 * vel);
+  }
+  function whale() {                                   // 鲲鸣：缓缓上扬又落下的长音
+    const t = ctx.currentTime, f0 = [220, 246.94, 293.66, 329.63][Math.floor(Math.random() * 4)];
+    [1, 2.01].forEach((r, i) => {
+      const o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0 * r * 0.9, t); o.frequency.exponentialRampToValueAtTime(f0 * r * 1.5, t + 1.1);
+      o.frequency.exponentialRampToValueAtTime(f0 * r * 1.12, t + 2.6); o.frequency.exponentialRampToValueAtTime(f0 * r * 0.75, t + 3.6);
+      const vib = ctx.createOscillator(); vib.frequency.value = 5.2;
+      const vg = ctx.createGain(); vg.gain.value = f0 * r * 0.012;
+      vib.connect(vg); vg.connect(o.frequency);
+      const g = ctx.createGain(), pk = i ? 0.035 : 0.15;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.5); g.gain.setValueAtTime(pk, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.7);
+      o.connect(g); g.connect(bus); o.start(t); vib.start(t); o.stop(t + 3.8); vib.stop(t + 3.8);
+    });
+  }
+  function cry() {                                     // 鹏唳：清越的两声
+    const t = ctx.currentTime;
+    [[587.33, 0], [880.0, 0.42]].forEach(([f, dl]) => {
+      const o = tone(f * 0.86, t + dl, 0.07, 1.5, 0.075, 'triangle');
+      o.frequency.exponentialRampToValueAtTime(f * 1.22, t + dl + 0.22); o.frequency.exponentialRampToValueAtTime(f, t + dl + 1.3);
+    });
+  }
+  function bell() {                                    // 钟：一口大钟的泛音列
+    const t = ctx.currentTime, f0 = [98.0, 110.0, 130.81][Math.floor(Math.random() * 3)];
+    [[1, 0.20, 6.5], [2.0, 0.09, 4.5], [2.76, 0.06, 3.2], [5.4, 0.03, 1.6], [8.93, 0.015, 0.9]].forEach(([r, g, d]) => tone(f0 * r, t, 0.012, d, g));
+  }
+  function hiss(f0, f1, peak, dur) {                   // 一阵由明转暗的沙沙声
+    const t = ctx.currentTime, n = ctx.createBufferSource(); n.buffer = white; n.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(f); f.connect(g); g.connect(bus); n.start(t); n.stop(t + dur + 0.1);
+  }
+  function rustle() { hiss(5200, 2400, 0.09, 2.2); chime(KS[3] * 2, 0.28, 0.05); chime(KS[5] * 2, 0.2, 0.4); }   // 叶响
+  function roar() {                                    // 龙吟：低而长，带一层泛音
+    const t = ctx.currentTime, f0 = 82.41;
+    [[1, 'sawtooth', 0.085], [1.5, 'sine', 0.06], [2.02, 'triangle', 0.04]].forEach(([r, type, pk]) => {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(f0 * r * 0.8, t); o.frequency.exponentialRampToValueAtTime(f0 * r * 1.25, t + 1.2); o.frequency.exponentialRampToValueAtTime(f0 * r * 0.9, t + 3.4);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(900, t + 1.3); f.frequency.exponentialRampToValueAtTime(260, t + 3.4);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.6); g.gain.setValueAtTime(pk, t + 2.0); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+      o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + 3.9);
+    });
+  }
+  function starChime() { [7, 5, 4, 2, 4, 7].forEach((k, i) => chime(PS[k] * 4, 0.2, i * 0.21)); }   // 星鸣
+  function rumble(v) {                                 // 远雷
+    const t = ctx.currentTime, n = ctx.createBufferSource(); n.buffer = brown; n.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 150;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * v, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+    n.connect(f); f.connect(g); g.connect(bus); n.start(t); n.stop(t + 4.3);
+  }
+  function chirp() {                                   // 蟪蛄：几声细碎的虫鸣
+    const t = ctx.currentTime, f0 = 3900 + Math.random() * 700, n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) tone(f0, t + i * 0.085, 0.012, 0.05, 0.012);
+  }
+  function pluck(freq, vel, when, bend) {               // 琴：一声拨弦；bend 不为空时余音里滑向另一个音（绰、注）
+    const t = ctx.currentTime + (when || 0);
+    [[1, 0.22, 3.2, 'triangle'], [2.0, 0.07, 1.8, 'sine'], [3.0, 0.035, 1.0, 'sine'], [4.02, 0.02, 0.5, 'sine']].forEach(([r, g, d, type]) => {
+      const o = tone(freq * r, t, 0.004, d, g * vel, type);
+      if (bend) { o.frequency.setValueAtTime(freq * r, t + 0.22); o.frequency.linearRampToValueAtTime(freq * r * bend, t + 0.5); }
+    });
+  }
+  function qin() { const k = Math.floor(Math.random() * 4); pluck(KS[k] / 2, 1.0, 0); pluck(KS[k + 3] / 2, 0.7, 1.1, 1.06); }      // 山：低而缓的两声
+  function qinRun() { [7, 5, 4, 3, 1, 0, 1, 3].forEach((k, i) => pluck(PS[k], 0.42, i * 0.15)); }                            // 水：一串滚拂
+  function drum() {                                     // 鼓：一记闷雷似的重槌，随后两记轻的
+    [[0, 1], [0.42, 0.45], [0.64, 0.6]].forEach(([dl, v]) => {
+      const t = ctx.currentTime + dl, o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.35);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 1.7);
+      const n = ctx.createBufferSource(); n.buffer = brown; n.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+      const ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.7 * v, t + 0.01); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      n.connect(f); f.connect(ng); ng.connect(bus); n.start(t); n.stop(t + 0.6);
+    });
+  }
+  function flute(freq, when, dur, peak) {              // 箫管似的一声：起音略低，带一点颤
+    const t = ctx.currentTime + when, o = tone(freq * 0.965, t, 0.09, dur, peak, 'sine');
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.13);
+    tone(freq * 2.0, t, 0.09, dur * 0.6, peak * 0.18, 'sine');
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.6;
+    const vg = ctx.createGain(); vg.gain.value = freq * 0.006;
+    vib.connect(vg); vg.connect(o.frequency); vib.start(t + 0.2); vib.stop(t + dur + 0.2);
+  }
+  function feng() { [[5, 0, 0.9], [7, 0.55, 0.9], [6, 1.25, 0.7], [7, 1.75, 1.7]].forEach(([k, dl, d]) => flute(PS[k] * 2, dl, d, 0.06)); }   // 凤鸣：雍雍喈喈，一高一低相和
+  function whine() {                                    // 狐鸣：其音如婴儿，细而颤的两声
+    const t = ctx.currentTime;
+    [[0, 622.25], [0.8, 698.46]].forEach(([dl, f]) => {
+      const o = tone(f * 0.8, t + dl, 0.08, 0.6, 0.055, 'triangle');
+      o.frequency.exponentialRampToValueAtTime(f * 1.25, t + dl + 0.2); o.frequency.exponentialRampToValueAtTime(f * 0.9, t + dl + 0.62);
+      const vib = ctx.createOscillator(); vib.frequency.value = 7;
+      const vg = ctx.createGain(); vg.gain.value = f * 0.02;
+      vib.connect(vg); vg.connect(o.frequency); vib.start(t + dl); vib.stop(t + dl + 0.8);
+    });
+  }
+  const CALLS = { whale, cry, bell, rustle, roar, star: starChime, qin, qinrun: qinRun, drum, feng, whine };
+  function setForm(f, sec) {
+    const t = ctx.currentTime, tc = sec / 3;
+    drone.col.o.frequency.setTargetAtTime(f ? 185.0 : 174.61, t, tc);
+    drone.air.gn.gain.setTargetAtTime(f ? 0.03 : 0.0001, t, tc);
+    drone.lp.frequency.setTargetAtTime(f ? 950 : 520, t, tc);
+    windG.gain.setTargetAtTime(f ? 0.06 : 0.0001, t, tc);
+  }
+  const safe = fn => (...a) => { if (!on || !ctx) return; try { fn(...a); } catch (_) {} };
+  return {
+    get on() { return on; },
+    toggle() {
+      if (!ctx) { try { if (!init()) return false; } catch (_) { ctx = null; return false; } }
+      on = !on;
+      const t = ctx.currentTime;
+      if (on) { ctx.resume(); setForm(form, 0.6); seaG.gain.setTargetAtTime(prof.sea, t, 0.3); }
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(on ? 0.65 : 0, t, on ? 0.5 : 0.12);
+      if (!on) setTimeout(() => { if (!on && ctx) ctx.suspend(); }, 900);
+      return on;
+    },
+    drop: safe((nx, dist) => { const sc = form ? PS : KS, k = clamp(Math.floor((nx * 0.5 + 0.5) * sc.length), 0, sc.length - 1); chime(sc[k] * (dist > 140 ? 1 : 2), 0.8); }),
+    cry: safe(isB => { CALLS[prof.calls[isB ? 1 : 0]](); nextCall = ctx.currentTime + 16; }),
+    untie: safe(() => { hiss(4200, 1500, 0.10, 2.6); [2, 4, 5, 7].forEach((k, i) => chime(PS[k] * 2, 0.35, 0.5 + i * 0.5)); }),
+    thunder: safe(v => rumble(v)),
+    setChapter(p) {
+      prof = p || prof; form = 0;
+      if (!ctx || !on) return;
+      try { seaG.gain.setTargetAtTime(prof.sea, ctx.currentTime, 0.8); setForm(0, 2); nextCall = ctx.currentTime + 7; } catch (_) {}
+    },
+    meteor: safe(() => { const t = ctx.currentTime, o = tone(2600, t, 0.02, 0.9, 0.035); o.frequency.exponentialRampToValueAtTime(820, t + 0.8); chime(KS[4] * 4, 0.25, 0.1); }),
+    splash: safe(() => {
+      const t = ctx.currentTime, o = tone(95, t, 0.01, 1.8, 0.5);
+      o.frequency.exponentialRampToValueAtTime(32, t + 1.3);
+      const n = ctx.createBufferSource(); n.buffer = white; n.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(260, t + 2.4);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.30, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+      n.connect(f); f.connect(g); g.connect(bus); n.start(t); n.stop(t + 3.3);
+    }),
+    transform(up) {
+      form = up ? 1 : 0;
+      if (!on || !ctx) return;
+      try {
+        const t = ctx.currentTime;
+        const n = ctx.createBufferSource(); n.buffer = white; n.loop = true;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.5;
+        bp.frequency.setValueAtTime(up ? 180 : 2400, t); bp.frequency.exponentialRampToValueAtTime(up ? 2800 : 160, t + 5.5);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 3.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 7.5);
+        n.connect(bp); bp.connect(g); g.connect(bus); n.start(t); n.stop(t + 7.6);
+        const sc = up ? PS : KS;
+        [0, 2, 4, 5, 7].forEach((k, i) => chime(sc[k] * 2, 0.5, (up ? 4.2 : 4.6) + i * 0.17));
+        setForm(form, 6);
+        nextCall = t + 15;
+      } catch (_) {}
+    },
+    stir(v) { if (on && stirG) stirG.gain.setTargetAtTime(v, ctx.currentTime, 0.08); },
+    tick() {
+      if (!on || !ctx) return;
+      if (prof.chirp && form === 0 && ctx.currentTime > nextChirp) { nextChirp = ctx.currentTime + 1.2 + Math.random() * 4; try { chirp(); } catch (_) {} }
+      if (ctx.currentTime < nextCall) return;
+      nextCall = ctx.currentTime + 15 + Math.random() * 14;
+      if (!morph.busy) { try { CALLS[prof.calls[form]](); } catch (_) {} }
+    }
+  };
+})();
+
+// ───────────────────────── Textos, abertura da flor e laço principal ─────────────────────────
+const ui = { snd: $('snd'), live: $('live'), marks: $('marks'), title: $('title'), cap: $('cap') };
+function setPhase(ph, quiet) {                       // a, ab, b, ba
+  const u = CH_LILY.ui[ph === 'laco' ? 'laco' : ph === 'b' || ph === 'ab' ? 'b' : 'a'], b = document.body, moving = ph.length === 2;
+  b.dataset.phase = ph; b.classList.toggle('moving', moving);
+  setTimeout(() => { ui.title.textContent = u.t; ui.cap.textContent = u.cap; b.classList.remove('swap'); }, quiet ? 0 : 700);
+  if (!quiet && moving) b.classList.add('swap');
+  if (!quiet && !moving) ui.live.textContent = u.say;
+}
+function untie() {                                 // o toque que desfaz o laço
+  if (BOW.t0 >= 0 || BOW.gather < 0.85) return;
+  BOW.t0 = clock.T;
+  document.body.classList.add('untied');
+  Sound.untie();
+}
+function trigger() {
+  if (!BOW.done) { untie(); return false; }
+  if (morph.busy || st.intro < 0.9) return false;
+  const T = clock.T, toB = morph.dir < 0;
+  morph.t0 = T; morph.dir = toB ? 1 : -1; morph.busy = true;
+  setPhase(toB ? 'ab' : 'ba');
+  Sound.transform(toB);
+  return true;
+}
+function toggleSound() {
+  const on = Sound.toggle();
+  ui.snd.setAttribute('aria-pressed', on ? 'true' : 'false');
+  ui.snd.setAttribute('aria-label', on ? 'Desligar o som' : 'Ligar o som');
+}
+hooks.onSettle = form => setPhase(form);
+ui.snd.addEventListener('click', toggleSound);
+enterChapter(CH_LILY);
+applyTestForm();
+CH_LILY.marks(ui.marks);
+Sound.setChapter(chap.sound);
+setPhase(FROZEN ? (TEST.form === 'b' ? 'b' : 'a') : 'laco', true);
+
+// 帧率吃紧时一级级让步：先把星尘的分辨率降到与天海相同，再降内部分辨率，最后少画粒子；宽裕了再一级级升回去。
+// 六十赫兹的屏上看不出还剩多少余量，只能试着升一级：升了便吃紧就退回，隔一阵再试，间隔一次比一次长
+let fAcc = 0, fN = 0, warm = 0, good = 0, hold = 0, backoff = 20, upAt = -1e9;
+function adaptStep(ms, now) {
+  if (ms > 25) {
+    good = 0;
+    if (now - upAt < 8) { hold = now + backoff; backoff = Math.min(backoff * 2, 900); }
+    if (boost > 0.01) boost = ms > 33 ? 0 : Math.max(0, boost - 0.34);
+    else if (scaleAdapt > 0.56) scaleAdapt = Math.max(0.55, scaleAdapt * 0.85);
+    else if (density > 0.56) density = Math.max(0.55, density * 0.8);
+  } else if (ms < 18.4) {
+    if (ms >= 13.5 && (++good < 4 || now < hold)) return;
+    good = 0;
+    if (density < 1) density = Math.min(1, density * 1.15);
+    else if (scaleAdapt < 1) scaleAdapt = Math.min(1, scaleAdapt * 1.07);
+    else if (boost < 1) boost = Math.min(1, boost + 0.34);
+    else return;
+    upAt = now;
+  } else good = 0;
+}
+let winN = 0;
+function adapt(dtReal) {
+  if (TEST && !TEST.adapt) return;
+  const scr = TEST && TEST.adaptMs;                 // 测试用：按剧本喂帧时，看阶梯一级级怎么走
+  if (!scr && warm < 90) { warm++; return; }
+  fAcc += dtReal; fN++;
+  if (fN < (scr ? 3 : 45)) return;
+  const ms = scr ? scr[Math.min(scr.length - 1, winN++)] : fAcc / fN * 1000;
+  fAcc = 0; fN = 0;
+  adaptStep(ms, performance.now() / 1000);
+}
+if (TEST) window.__kunDbg = () => ({ W, H, BW, BH, scaleAdapt, boost, density, bloom: RT.bloom.length, bg: !!RT.bg, win: winN, hold: +(hold - performance.now() / 1000).toFixed(0) });       // 测试用：看画质的阶梯此刻停在哪一级
+
+let raf = 0;                       // nearUI：正凑近看人，界面上下垫一层暗
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const dtReal = clock.last ? (now - clock.last) / 1000 : 0.016;
+  clock.last = now;
+  const dt = Math.min(0.05, dtReal);
+  clock.dtS += (dt - clock.dtS) * 0.1;
+  const dts = FROZEN ? 0 : (TEST ? TEST.dt || 0.1 : dt * (calm ? 0.75 : 1));
+  clock.T += dts;
+  const T = clock.T;
+  resize();
+  cam.zoom += (cam.zoomT - cam.zoom) * (1 - Math.exp(-dt * 9));
+  const cs = updateCamera(T, TEST && !FROZEN ? dts : dt);
+  updateState(T, dts, cs);
+  updateStir(T, TEST && !FROZEN ? dts : dt);
+  render(T);
+  if (probeLog) probe(T);
+  if (chap.overlay) chap.overlay(T, cs);
+  Sound.tick();
+  adapt(dtReal);
+  clock.frame++;
+  if (clock.frame === 2) document.documentElement.classList.add('live');
+  if (TEST && clock.frame === 4) document.documentElement.dataset.ready = '1';
+  if (TEST) document.documentElement.dataset.frame = clock.frame;
+}
+// 测试用：每帧读回最小一级泛光与整幅场景，看其中有没有 NaN 或无穷大（真机上一粒 NaN 经泛光扩散就是整屏漆黑）
+const probeLog = TEST && TEST.probe ? (window.__kunProbe = { n: 0, bad: [], max: 0 }) : null;
+function probe(T) {
+  const scan = rt => {
+    const buf = new Float32Array(rt.w * rt.h * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo);
+    gl.readPixels(0, 0, rt.w, rt.h, gl.RGBA, gl.FLOAT, buf);
+    let nan = 0, inf = 0, mx = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let i = 0; i < buf.length; i += 4) for (let c = 0; c < 3; c++) {
+      const v = buf[i + c];
+      if (v !== v || !isFinite(v)) { if (v !== v) nan++; else inf++; const px = (i >> 2) % rt.w, py = ((i >> 2) / rt.w) | 0; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+      else if (v > mx) mx = v;
+    }
+    return { nan, inf, mx, box: nan + inf ? [x0, y0, x1, y1] : null, w: rt.w, h: rt.h };
+  };
+  const b = scan(RT.bloom[RT.bloom.length - 1]);
+  probeLog.n++; probeLog.max = Math.max(probeLog.max, b.mx);
+  if (b.nan || b.inf || TEST.probe === 'all') {
+    const sc = scan(RT.scene), rf = scan(RT.refl), sk = scan(SKY);
+    if (sc.nan || sc.inf || rf.nan || rf.inf || sk.nan || sk.inf || b.nan || b.inf)
+      probeLog.bad.push({ f: clock.frame, T: +T.toFixed(2), m: +morphAt(T).toFixed(3), bloom: [b.nan, b.inf], scene: [sc.nan, sc.inf, sc.box, sc.w, sc.h], refl: [rf.nan, rf.inf, rf.box], sky: [sk.nan, sk.inf, sk.box] });
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); });
+canvas.addEventListener('webglcontextrestored', () => location.reload());
+window.addEventListener('resize', resize);
+if (TEST) window.__kun = { N, mobile, HDR, cam, st, morph, clock, LOOK, gl, trigger, addRipple, addSplash, addMeteor, tap, frameAt, worldAt, toggleSound, Sound, get chap() { return chap; } };
+resize();
+raf = requestAnimationFrame(frame);
+
+} catch (err) {
+  console.error(err);
+  document.documentElement.classList.add('nogl');
+}
+})();
+</script>
+</body></html>
